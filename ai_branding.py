@@ -477,6 +477,7 @@ def register(router, h):
     flash = h["flash"]
     admin_required = h["admin_required"]
     login_required = h["login_required"]
+    get_g_user = h["get_g_user"]
 
     def qv(req, key, default=""):
         values = req.query.get(key) or []
@@ -486,7 +487,6 @@ def register(router, h):
     @router.route("/ai-branding", ["GET"])
     @login_required
     def studio(req):
-        from app import get_g_user
         user = get_g_user()
         conn = db.get_connection()
         try:
@@ -529,7 +529,6 @@ def register(router, h):
     @router.route("/api/ai/generate", ["POST"])
     @login_required
     def api_generate(req):
-        from app import get_g_user
         user = get_g_user()
         data = req.json or {}
         conn = db.get_connection()
@@ -542,7 +541,6 @@ def register(router, h):
     @router.route("/api/ai/images", ["GET"])
     @login_required
     def api_images(req):
-        from app import get_g_user
         user = get_g_user()
         is_admin = user.get("role") == "admin"
         limit = min(100, max(1, _int(qv(req, "limit", 24), 24)))
@@ -571,7 +569,6 @@ def register(router, h):
     @router.route("/api/ai/images/<int:image_id>", ["GET"])
     @login_required
     def api_image(req, image_id):
-        from app import get_g_user
         user = get_g_user()
         is_admin = user.get("role") == "admin"
         conn = db.get_connection()
@@ -595,7 +592,6 @@ def register(router, h):
     @router.route("/api/ai/images/<int:image_id>/delete", ["POST"])
     @login_required
     def api_delete(req, image_id):
-        from app import get_g_user
         user = get_g_user()
         is_admin = user.get("role") == "admin"
         conn = db.get_connection()
@@ -616,7 +612,6 @@ def register(router, h):
     @router.route("/api/ai/images/<int:image_id>/regenerate", ["POST"])
     @login_required
     def api_regenerate(req, image_id):
-        from app import get_g_user
         user = get_g_user()
         is_admin = user.get("role") == "admin"
         conn = db.get_connection()
@@ -686,14 +681,12 @@ def register(router, h):
     @router.route("/ai/images/<int:image_id>/file", ["GET", "HEAD"])
     @login_required
     def image_file(req, image_id):
-        from app import get_g_user
         user = get_g_user()
         return _serve_image(image_id, user, download=False, is_admin=(user.get("role") == "admin"))
 
     @router.route("/ai/images/<int:image_id>/download", ["GET"])
     @login_required
     def image_download(req, image_id):
-        from app import get_g_user
         user = get_g_user()
         return _serve_image(image_id, user, download=True, is_admin=(user.get("role") == "admin"))
 
@@ -701,7 +694,6 @@ def register(router, h):
     @router.route("/api/ai/usage", ["GET"])
     @login_required
     def api_usage(req):
-        from app import get_g_user
         user = get_g_user()
         is_admin = user.get("role") == "admin"
         conn = db.get_connection()
@@ -720,7 +712,6 @@ def register(router, h):
     @router.route("/admin/ai-branding", ["GET", "POST"])
     @admin_required
     def admin_ai_settings(req):
-        from app import get_g_user
         user = get_g_user()
         conn = db.get_connection()
         try:
@@ -808,7 +799,6 @@ def register(router, h):
     @router.route("/api/ai/settings/test", ["POST"])
     @admin_required
     def api_ai_test(req):
-        from app import get_g_user
         user = get_g_user()
         result = cloudflare_ai.test_connectivity()
         conn = db.get_connection()

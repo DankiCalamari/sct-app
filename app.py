@@ -87,6 +87,7 @@ class Request:
         self.path = handler.path
         self.headers = handler.headers
         self._form = None
+        self._json = None
         qs = self.path.split("?", 1)
         self.query = urllib.parse.parse_qs(qs[1] if len(qs) > 1 else "", keep_blank_values=True)
 
@@ -184,7 +185,13 @@ def set_g_user(user):
 
 
 def get_g_user():
-    return g.get("user") or {}
+    user = g.get("user") or {}
+    # The session stores the primary key as "user_id"; expose it as "id" too
+    # so route handlers that read get_g_user()["id"] work uniformly.
+    if user and "id" not in user and "user_id" in user:
+        user = dict(user)
+        user["id"] = user["user_id"]
+    return user
 
 
 def flash(category, message):
@@ -530,6 +537,7 @@ PUBLIC_HELPERS.update({
     "current_request": current_request,
     "admin_required": admin_required,
     "login_required": login_required,
+    "get_g_user": get_g_user,
 })
 import ai_branding  # noqa: E402
 ai_branding.register(ROUTER, PUBLIC_HELPERS)
