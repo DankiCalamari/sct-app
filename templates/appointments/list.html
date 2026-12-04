@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Appointments · SCT{% endblock %}
+{% block header %}<h1>Appointments</h1>{% endblock %}
+{% block content %}
+<div class="card">
+  <p><a class="btn btn-primary btn-sm" href="/appointments/new">New appointment</a>
+     <a class="btn btn-secondary btn-sm" href="/appointments/calendar">Calendar view</a></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Ref</th><th>When</th><th>Type</th><th>Technician</th><th>Status</th></tr></thead>
+    <tbody>{% for a in appointments %}<tr>
+      <td>{{ a.appt_ref }}</td>
+      <td>{{ a.scheduled_for }} {{ a.start_time }}</td>
+      <td>{{ a.appt_type|replace('_',' ')|title }}</td>
+      <td>{{ a.assigned_to or 'Unassigned' }}</td>
+      <td><span class="badge">{{ a.status }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if not appointments %}<p class="empty">No appointments found.</p>{% endif %}
+</div>
+{% endblock %}

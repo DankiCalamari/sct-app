@@ -1,0 +1,53 @@
+# Fly.io — SCT web application
+# Deploy: fly deploy -c fly.toml
+# Secrets are set with `fly secrets set` (never stored in this file).
+#
+# The app serves the public website on the hosts listed in SCT_PUBLIC_HOSTS and
+# the internal management app on every other host. During the first deploy the
+# *.fly.dev URL is intentionally in that list so you can verify the site before
+# DNS is switched. Remove it after pointing your domains at the Fly IP.
+
+app = "sct-web"
+primary_region = "syd"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  SCT_ENV = "production"
+  SCT_PORT = "8080"
+  SCT_DB_ENGINE = "mysql"
+  SCT_DB_HOST = "sct-mysql.internal"
+  SCT_DB_PORT = "3306"
+  SCT_DB_NAME = "sct"
+  SCT_DB_USER = "sct"
+  SCT_AUTH_MODE = "local"
+  SCT_EMAIL_METHOD = "local"
+  SCT_PUBLIC_HOSTS = "sct-web.fly.dev,sunsetcountry.tech,www.sunsetcountry.tech"
+
+[[mounts]]
+  source = "sct_uploads"
+  destination = "/app/uploads"
+
+[[mounts]]
+  source = "sct_data"
+  destination = "/app/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

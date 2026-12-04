@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ c.customer_id }} · SCT{% endblock %}
-{% block header %}<h1>{{ c.customer_id }}</h1><p class="subtitle">{{ c.first_name }} {{ c.last_name }}{% if c.business_name %} — {{ c.business_name }}{% endif %}</p>{% endblock %}
+{% block header %}<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;"><h1>{{ c.customer_id }}</h1><div style="display:flex;gap:8px;"><a class="btn btn-secondary btn-sm" href="{{ url_for('customer_edit', cid=c.id) }}">Edit customer</a><form method="post" action="{{ url_for('customer_archive', cid=c.id) }}" onsubmit="return confirm('Archive this customer?');"><button class="btn btn-secondary btn-sm" type="submit">Archive</button></form></div></div><p class="subtitle">{{ c.first_name }} {{ c.last_name }}{% if c.business_name %} — {{ c.business_name }}{% endif %}</p>{% endblock %}
 {% block content %}
 <div class="card" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;">
   <div class="card" style="padding:16px;">
@@ -20,6 +20,27 @@
     <p><strong>Created:</strong> {{ c.date_created[:10] }}</p>
     <p><strong>Last interaction:</strong> {{ c.last_interaction or '—' }}</p>
   </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Devices</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Device</th><th>Serial / IMEI</th><th>Details</th><th>Added</th></tr></thead>
+    <tbody>
+    {% for d in devices %}
+      <tr><td>{{ (d.make or '—') }} {{ (d.model or '') }}</td><td>{{ d.serial_imei or '—' }}</td><td>{{ d.device_info or '—' }}</td><td>{{ (d.created_at or '')[:10] }}</td></tr>
+    {% else %}
+      <tr><td colspan="4" class="empty">No devices registered for this customer.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <form method="post" action="/customers/{{ c.id }}/devices" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px;">
+    <input class="input" name="make" placeholder="Make (e.g. Apple)" required>
+    <input class="input" name="model" placeholder="Model (e.g. MacBook Air)">
+    <input class="input" name="serial_imei" placeholder="Serial / IMEI (optional)">
+    <input class="input" name="device_info" placeholder="Notes (optional)">
+    <button class="btn btn-primary btn-sm" type="submit">Add device</button>
+  </form>
 </div>
 
 <div class="card" style="display:flex;flex-wrap:wrap;gap:16px;align-items:start;">

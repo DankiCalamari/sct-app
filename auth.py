@@ -1,8 +1,9 @@
 """Authentication, sessions, roles, and optional Authentik OIDC SSO.
 
 Modes (selected by SCT_AUTH_MODE):
-  * ``local``  -> built-in login with seeded demo credentials. Role based
-                  permissions: admin / technician / viewer.
+  * ``local``  -> built-in login against the users table. Accounts are created
+                  from environment configuration, never hardcoded. Roles:
+                  admin / technician / viewer.
   * ``authentik`` -> Authentik as IdP via OpenID Connect (code flow). Roles are
                   mapped from user groups; missing env vars fall back to a
                   disabled state that renders a clear message.
@@ -19,15 +20,8 @@ import jwt
 
 import config
 
-# --------------------------------------------------------------------------- #
-# Demo (local) credentials - only used when SCT_AUTH_MODE=local
-# --------------------------------------------------------------------------- #
-DEMO_USERS = [
-    {"email": "admin@sct.local", "password": "admin123", "name": "Admin User", "role": "admin"},
-    {"email": "tech@sct.local", "password": "tech123", "name": "Technician User", "role": "technician"},
-    {"email": "viewer@sct.local", "password": "view123", "name": "Viewer User", "role": "viewer"},
-]
-
+# Staff accounts are created from environment configuration only. No demo
+# users or passwords are stored in source code.
 # --------------------------------------------------------------------------- #
 # Session helpers
 # --------------------------------------------------------------------------- #
@@ -77,12 +71,21 @@ def verify_password(password, stored):
 
 
 def seed_local_users(conn):
-    """Create demo users on first run (local mode)."""
-    for u in DEMO_USERS:
-        exists = conn.execute("SELECT id FROM users WHERE email = %s", (u["email"],)).fetchone()
-        if exists is None:
-            from db import create_user
-            create_user(conn, u["email"], hash_password(u["password"]), u["name"], u["role"])
+    """Create the bootstrap administrator from environment configuration.
+
+    Account creation is opt-in: set SCT_BOOTSTRAP_ADMIN_EMAIL and
+    SCT_BOOTSTRAP_ADMIN_PASSWORD on the server. No credentials live in code.
+    """
+    email = config.BOOTSTRAP_ADMIN_EMAIL
+    password = config.BOOTSTRAP_ADMIN_PASSWORD
+    if not email or not password:
+        return
+    from db import create_user
+    exists = conn.execute(
+        "SELECT id FROM users WHERE lower(email) = %s", (email,)
+    ).fetchone()
+    if exists is None:
+        create_user(conn, email, hash_password(password), "Administrator", "admin")
 
 
 # --------------------------------------------------------------------------- #
@@ -166,7 +169,7 @@ def find_or_create_user(conn, profile):
     else:
         role = "viewer"
     if email:
-        row = conn.execute("SELECT id, role FROM users WHERE lower(email) = ?", (email,)).fetchone()
+        row = conn.execute("SELECT id, role FROM users WHERE lower(email) = %s", (email,)).fetchone()
         if row:
             from db import update_user
             update_user(conn, row["id"], role=role)

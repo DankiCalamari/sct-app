@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Quote {{ q.quote_ref }} · SCT{% endblock %}
+{% block header %}<h1>Quote {{ q.quote_ref }}</h1>{% endblock %}
+{% block content %}
+<div class="card">
+  <p>Status: <span class="badge">{{ q.status }}</span> · Issued {{ q.issue_date[:10] }} · Valid until {{ q.expiry_date[:10] }}</p>
+  {% if via %}<p>Ticket: <a href="/tickets/{{ via.id }}">{{ via.ticket_ref }}</a> — {{ via.title }}</p>{% endif %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Amount</th></tr></thead>
+    <tbody>{% for i in items %}<tr>
+      <td>{{ i.description }}</td><td>{{ i.quantity }}</td>
+      <td>${{ '%.2f'|format(i.unit_price) }}</td><td>${{ '%.2f'|format(i.amount) }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p style="margin-top:1rem">Subtotal ${{ '%.2f'|format(q.subtotal) }} · GST ${{ '%.2f'|format(q.gst_amount) }} · <strong>Total ${{ '%.2f'|format(q.total) }}</strong></p>
+  {% if q.terms %}<p><strong>Terms:</strong> {{ q.terms }}</p>{% endif %}
+  <p><a class="btn btn-sm" href="/quotes/{{ q.id }}/approve">Record decision</a>
+     <a class="btn btn-sm" href="/admin/quotes/{{ q.id }}/review-link">Generate customer review link</a></p>
+</div>
+{% endblock %}

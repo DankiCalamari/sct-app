@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}New appointment · SCT{% endblock %}
+{% block header %}<h1>New appointment</h1>{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px">
+  <form method="post" action="/appointments/new">
+    <div class="field"><label>Customer</label><select class="select" name="customer_id" required>
+      <option value="">Select customer</option>
+      {% for c in customers %}<option value="{{ c.id }}">{{ c.first_name }} {{ c.last_name }} ({{ c.customer_id }})</option>{% endfor %}
+    </select></div>
+    <div class="field"><label>Related ticket (optional)</label><select class="select" name="ticket_id">
+      <option value="">None</option>
+      {% for t in tickets %}<option value="{{ t.id }}">{{ t.ticket_ref }} — {{ t.title }}</option>{% endfor %}
+    </select></div>
+    <div class="field"><label>Appointment type</label><select class="select" name="appt_type">
+      {% for v, l in [('workshop_repair','Workshop repair'),('remote_support','Remote support'),('on_site_support','On-site support'),('device_collection','Collection'),('device_dropoff','Drop-off'),('customer_consultation','Consultation')] %}
+      <option value="{{ v }}">{{ l }}</option>{% endfor %}
+    </select></div>
+    <div class="field"><label>Date</label><input class="input" type="date" name="scheduled_for" required></div>
+    <div class="field"><label>Start time</label><input class="input" type="time" name="start_time" required></div>
+    <div class="field"><label>Duration (minutes)</label><input class="input" type="number" name="duration_minutes" value="60" min="15" step="15"></div>
+    <div class="field"><label>Technician</label><select class="select" name="assigned_to">
+      <option value="">Unassigned (blocks all bookings at this time)</option>
+      {% for u in users %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}
+    </select></div>
+    <div class="field"><label>Location</label><input class="input" name="location"></div>
+    <div class="field"><label>Notes</label><textarea class="textarea" name="notes"></textarea></div>
+    <p class="hint">Times are Australia/Melbourne. Overlapping bookings for the same technician are rejected.</p>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Schedule appointment</button></div>
+  </form>
+</div>
+{% endblock %}

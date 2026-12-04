@@ -1,0 +1,41 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <p class="crumb"><a href="/">Home</a> / Contact</p>
+    <div class="section-head">
+      <p class="eyebrow">Get in touch</p>
+      <h1>Contact Sunset Country Tech</h1>
+      <p class="lede">Tell us what you need help with and we will get back to you. For a support request, use <a href="/support/request">Request Support</a> so we can capture the details.</p>
+    </div>
+    <div class="split">
+      <div>
+        <h2>Contact details</h2>
+        <p><strong>Email:</strong> <a href="mailto:{{ settings.get('email','') }}">{{ settings.get('email','') }}</a></p>
+        <p><strong>Phone:</strong> {{ settings.get('phone','') }}</p>
+        <p><strong>Based in:</strong> {{ settings.get('location','Mildura, Victoria, Australia') }}</p>
+        <h3 style="margin-top:2rem">Areas served</h3>
+        <ul class="tags">{% for area in nav_areas %}<li>{{ area.name }}</li>{% endfor %}</ul>
+        <p style="margin-top:1rem"><a href="/service-area">More about our service area →</a></p>
+      </div>
+      <div class="form-shell">
+        <form method="post" action="/contact">
+          <input type="hidden" name="_ts" value="{{ form_ts }}">
+          <div class="honeypot"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+          {% if errors %}<div class="notice notice-error">Please check the highlighted fields.</div>{% endif %}
+          <div class="form-grid">
+            <div class="field"><label for="first_name">First name *</label><input id="first_name" name="first_name" value="{{ values.get('first_name','') }}" required>{% if errors.get('first_name') %}<span class="err">{{ errors.first_name }}</span>{% endif %}</div>
+            <div class="field"><label for="last_name">Last name *</label><input id="last_name" name="last_name" value="{{ values.get('last_name','') }}" required>{% if errors.get('last_name') %}<span class="err">{{ errors.last_name }}</span>{% endif %}</div>
+            <div class="field"><label for="email">Email *</label><input id="email" name="email" type="email" value="{{ values.get('email','') }}" required>{% if errors.get('email') %}<span class="err">{{ errors.email }}</span>{% endif %}</div>
+            <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" value="{{ values.get('phone','') }}"></div>
+          </div>
+          <div class="field"><label for="description">How can we help? *</label><textarea id="description" name="description" required>{{ values.get('problem_description','') }}</textarea>{% if errors.get('description') %}<span class="err">{{ errors.description }}</span>{% endif %}</div>
+          <label class="consent"><input type="checkbox" name="consent" value="1" required> I agree to the <a href="/privacy">privacy policy</a>. *</label>
+          {% if errors.get('consent') %}<div class="err">{{ errors.consent }}</div>{% endif %}
+          <div class="btn-row"><button class="btn btn-primary" type="submit">Send enquiry</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

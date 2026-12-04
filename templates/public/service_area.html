@@ -1,0 +1,26 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <p class="crumb"><a href="/">Home</a> / Service area</p>
+    <div class="section-head">
+      <p class="eyebrow">Where we work</p>
+      <h1>Service area</h1>
+      <p class="lede">{% if intro %}{{ intro.body }}{% else %}SCT supports customers across Mildura and the Sunraysia region.{% endif %}</p>
+    </div>
+    <div class="grid grid-4">
+      {% for area in areas %}
+      <div class="card">
+        <h3>{{ area.name }}</h3>
+        <p>{{ area.description or ('Primary service area.' if area.is_primary else 'Served from Mildura.') }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="panel" style="margin-top:2rem;max-width:70ch">
+      <strong>Service availability</strong>
+      <p style="margin:.5rem 0 0">Availability of remote, workshop, collection and on-site services may depend on your location and the type of job. Contact SCT to discuss what will work best for you.</p>
+    </div>
+    <div class="btn-row"><a class="btn btn-primary" href="/support/request">Request Support</a></div>
+  </div>
+</section>
+{% endblock %}

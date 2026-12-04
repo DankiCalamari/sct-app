@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Enquiry {{ row.enquiry_ref }} · SCT{% endblock %}
+{% block header %}<h1>Enquiry {{ row.enquiry_ref or ('#' ~ row.id) }}</h1>{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-wrap"><table>
+    <tbody>
+      <tr><th>Name</th><td>{{ row.first_name }} {{ row.last_name }}</td><th>Email</th><td>{{ row.email }}</td></tr>
+      <tr><th>Phone</th><td>{{ row.phone or '-' }}</td><th>Business</th><td>{{ row.business_name or '-' }}</td></tr>
+      <tr><th>Type</th><td>{{ row.enquiry_type }}</td><th>Urgency</th><td>{{ row.urgency }}</td></tr>
+      <tr><th>Device</th><td>{{ row.device_type }} {{ row.device_make }} {{ row.device_model }}</td><th>Serial</th><td>{{ row.serial_number or '-' }}</td></tr>
+      <tr><th>Suburb</th><td>{{ row.location_suburb or '-' }}</td><th>Preferred</th><td>{{ row.preferred_service or '-' }} / {{ row.preferred_contact }}</td></tr>
+      <tr><th>Received</th><td>{{ row.received_at[:16]|replace('T',' ') }}</td><th>Ticket</th><td>{% if ticket %}<a href="/tickets/{{ ticket.id }}">{{ ticket.ticket_ref }}</a>{% else %}None{% endif %}</td></tr>
+    </tbody>
+  </table></div>
+  <h3 style="margin-top:1rem">Problem description</h3>
+  <p>{{ row.problem_description or row.message }}</p>
+</div>
+
+{% if uploads %}
+<div class="card" style="margin-top:16px">
+  <h3>Attachments</h3>
+  <ul>{% for u in uploads %}<li>{{ u.original_name }} ({{ u.size_bytes }} bytes)</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="card" style="margin-top:16px;max-width:620px">
+  <h3>Update enquiry</h3>
+  <form method="post" action="/enquiries/{{ row.id }}/status">
+    <div class="field"><label>Status</label>
+      <select class="select" name="status">
+        {% for s in ['new','in_progress','converted','closed','spam'] %}
+        <option value="{{ s }}" {% if row.status == s %}selected{% endif %}>{{ s|title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field"><label>Staff notes</label><textarea class="textarea" name="notes">{{ row.staff_notes or '' }}</textarea></div>
+    <button class="btn btn-primary" type="submit">Save update</button>
+  </form>
+</div>
+{% endblock %}

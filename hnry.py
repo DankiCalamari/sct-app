@@ -26,9 +26,9 @@ import hmac
 import json
 import os
 import urllib.parse
-
-import requests
-
+import urllib.request
+import urllib.error
+from datetime import datetime
 import config
 from emailer import send_email
 
@@ -53,8 +53,52 @@ def _sign_payload(payload):
     ).hexdigest()
 
 
+def _context(conn, inv):
+    """Resolve human-readable refs and the customer email for an invoice."""
+    def scalar(sql, params=()):
+        row = conn.execute(sql, params).fetchone()
+        if not row:
+            return ""
+        return list(row.values())[0] or ""
+
+    return {
+        "ticket_ref": scalar("SELECT ticket_ref FROM tickets WHERE id = %s", (inv["ticket_id"],))
+        if inv["ticket_id"] else "",
+        "quote_ref": scalar("SELECT quote_ref FROM quotes WHERE id = %s", (inv["quote_id"],))
+        if inv["quote_id"] else "",
+        "customer_email": scalar("SELECT email FROM customers WHERE id = %s", (inv["customer_id"],)),
+        "customer_first_name": scalar("SELECT first_name FROM customers WHERE id = %s", (inv["customer_id"],)),
+        "customer_last_name": scalar("SELECT last_name FROM customers WHERE id = %s", (inv["customer_id"],)),
+        "customer_phone": scalar("SELECT phone_primary FROM customers WHERE id = %s", (inv["customer_id"],)),
+    }
+
+
 def json_dumps(obj):
     return json.dumps(obj, default=str)
+
+
+def _post_json(url, payload, headers=None):
+    """POST JSON with the stdlib. Returns the HTTP status code."""
+    data = json_dumps(payload).encode("utf-8")
+    hdrs = {"Content-Type": "application/json"}
+    hdrs.update(headers or {})
+    req = urllib.request.Request(url, data=data, headers=hdrs, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=_REQUEST_TIMEOUT) as resp:
+            return resp.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+
+
+def _log(conn, action, payload, result=None, error=None):
+    conn.execute(
+        "INSERT INTO integration_logs (integration, action, payload, result, error, attempted_at)"
+        " VALUES ('hnry', %s, %s, %s, %s, %s)",
+        (action, json_dumps(payload),
+         json_dumps(result) if result is not None else None,
+         error, datetime.now().isoformat(sep=" ")),
+    )
+    conn.commit()
 
 
 # --------------------------------------------------------------------------- #
@@ -65,14 +109,14 @@ def sync_quote_to_hnry(conn, invoice_id):
     REST API, email, manual.  Returns a status dict and always records a log."""
     import db
 
-    inv = conn.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
+    inv = conn.execute("SELECT * FROM invoices WHERE id = %s", (invoice_id,)).fetchone()
     if inv is None:
         return {"success": False, "error": "invoice not found", "invoice_id": invoice_id}
 
     key = _dedupe_key(inv["id"], inv["customer_id"])
     if conn.execute(
         "SELECT 1 FROM integration_logs WHERE integration='hnry' AND action='create_invoice' "
-        f"AND payload LIKE '%{key}%' LIMIT 1"
+        "AND payload LIKE %s LIMIT 1", (f"%{key}%",)
     ).fetchone():
         return {"success": True, "status": "already_synced", "invoice_id": invoice_id}
 
@@ -97,12 +141,19 @@ def sync_quote_to_hnry(conn, invoice_id):
 def _attempt_zapier(conn, inv):
     if not HNRY_WEBHOOK_URL:
         return {"success": False, "status": "skipped", "reason": "no webhook_url"}
+    ctx = _context(conn, inv)
+    key = _dedupe_key(inv["id"], inv["customer_id"])
     payload = {
         "source": "sct",
+        "dedupe_key": key,
+        "invoice_ref": inv["invoice_ref"],
         "customer_id": inv["customer_id"],
-        "ticket_ref": inv["ticket_ref"],
-        "quote_ref": inv["quote_ref"],
-        "description": f"Service for {inv['subtotal']}+GST",
+        "customer_email": ctx["customer_email"],
+        "customer_name": (ctx["customer_first_name"] + " " + ctx["customer_last_name"]).strip(),
+        "customer_phone": ctx["customer_phone"],
+        "ticket_ref": ctx["ticket_ref"],
+        "quote_ref": ctx["quote_ref"],
+        "description": f"Sunset Country Tech service - {inv['invoice_ref']}",
         "subtotal": float(inv["subtotal"] or 0),
         "gst_amount": float(inv["gst_amount"] or 0),
         "total": float(inv["total"] or 0),
@@ -113,27 +164,16 @@ def _attempt_zapier(conn, inv):
         "payment_date": inv["payment_date"],
     }
     try:
-        req = requests.post(
-            HNRY_WEBHOOK_URL,
-            json=payload,
+        req_status = _post_json(
+            HNRY_WEBHOOK_URL, payload,
             headers={"X-SCT-Signature": _sign_payload(payload)},
-            timeout=_REQUEST_TIMEOUT,
         )
-        ok = req.status_code in (200, 201, 202)
-        conn.execute(
-            "INSERT INTO integration_logs (integration, action, payload, result, error, attempted_at)"
-            " VALUES ('hnry', 'create_invoice', ?, ?, ?, ?)",
-            (json_dumps(payload), {"status": req.status_code, "ok": ok}, None),
-        )
-        conn.commit()
-        return {"success": ok, "status": "zapier", "http_status": req.status_code}
+        ok = req_status in (200, 201, 202)
+        _log(conn, "create_invoice", payload,
+             result={"status": req_status, "ok": ok})
+        return {"success": ok, "status": "zapier", "http_status": req_status}
     except Exception as exc:
-        conn.execute(
-            "INSERT INTO integration_logs (integration, action, payload, result, error, attempted_at)"
-            " VALUES ('hnry', 'create_invoice', ?, ?, ?, ?)",
-            (json_dumps(payload), None, str(exc)),
-        )
-        conn.commit()
+        _log(conn, "create_invoice", payload, error=str(exc))
         return {"success": False, "status": "zapier", "error": str(exc)}
 
 
@@ -156,22 +196,13 @@ def _attempt_rest_api(conn, inv):
         "status": inv["status"],
     }
     try:
-        req = requests.post(url, json=payload, headers=headers, timeout=_REQUEST_TIMEOUT)
-        ok = 200 <= req.status_code < 300
-        conn.execute(
-            "INSERT INTO integration_logs (integration, action, payload, result, error, attempted_at)"
-            " VALUES ('hnry', 'create_invoice', ?, ?, ?, ?)",
-            (json_dumps(payload), {"status": req.status_code, "ok": ok}, None),
-        )
-        conn.commit()
-        return {"success": ok, "status": "rest_api", "http_status": req.status_code}
+        req_status = _post_json(url, payload, headers=headers)
+        ok = 200 <= req_status < 300
+        _log(conn, "create_invoice", payload,
+             result={"status": req_status, "ok": ok})
+        return {"success": ok, "status": "rest_api", "http_status": req_status}
     except Exception as exc:
-        conn.execute(
-            "INSERT INTO integration_logs (integration, action, payload, result, error, attempted_at)"
-            " VALUES ('hnry', 'create_invoice', ?, ?, ?, ?)",
-            (json_dumps(payload), None, str(exc)),
-        )
-        conn.commit()
+        _log(conn, "create_invoice", payload, error=str(exc))
         return {"success": False, "status": "rest_api", "error": str(exc)}
 
 
@@ -189,19 +220,17 @@ def _attempt_email(conn, inv):
         f"{inv['issue_date']}. Total: {inv['total']} AUD (incl. GST). "
         "Please remit payment by the due date.\n\n"
     )
+    ctx = _context(conn, inv)
+    to_email = ctx["customer_email"] or "customer@example.invalid"
     r = send_email(
-        inv["issued_to_email"] or "customer@example.com",
+        to_email,
         subject,
         body,
         reply_to=config.EMAIL_FROM,
     )
     if r.get("mode") == "failed":
-        conn.execute(
-            "INSERT INTO integration_logs (integration, action, payload, result, error, attempted_at)"
-            " VALUES ('hnry', 'email', ?, ?, ?, ?)",
-            (json_dumps({"to": inv["issued_to_email"]}), None, r.get("error")),
-        )
-        conn.commit()
+        _log(conn, "email", {"to": to_email, "invoice_ref": inv["invoice_ref"]},
+             error=r.get("error"))
     return {"success": r.get("mode") != "failed", "status": "email", "email": r}
 
 
@@ -212,10 +241,16 @@ def _attempt_manual(conn, inv):
     pdf = _quote_pdf(conn, inv)
     if not pdf:
         return {"success": False, "status": "manual", "error": "no pdf for manual entry"}
+    ctx = _context(conn, inv)
     payload = {
+        "dedupe_key": _dedupe_key(inv["id"], inv["customer_id"]),
         "invoice_ref": inv["invoice_ref"],
         "customer_id": inv["customer_id"],
-        "ticket_ref": inv["ticket_ref"],
+        "customer_email": ctx["customer_email"],
+        "customer_name": (ctx["customer_first_name"] + " " + ctx["customer_last_name"]).strip(),
+        "customer_phone": ctx["customer_phone"],
+        "ticket_ref": ctx["ticket_ref"],
+        "quote_ref": ctx["quote_ref"],
         "subtotal": float(inv["subtotal"] or 0),
         "gst_amount": float(inv["gst_amount"] or 0),
         "total": float(inv["total"] or 0),
@@ -225,12 +260,7 @@ def _attempt_manual(conn, inv):
         "payment_status": inv["payment_status"],
         "notes": inv["notes"],
     }
-    conn.execute(
-        "INSERT INTO integration_logs (integration, action, payload, result, error, attempted_at)"
-        " VALUES ('hnry', 'manual', ?, ?, ?, ?)",
-        (json_dumps(payload), {"status": "manual_fallback"}, None),
-    )
-    conn.commit()
+    _log(conn, "manual", payload, result={"status": "manual_fallback"})
     return {
         "success": True,
         "status": "manual_fallback",
@@ -245,11 +275,11 @@ def _attempt_manual(conn, inv):
 # --------------------------------------------------------------------------- #
 def _quote_pdf(conn, inv):
     items = conn.execute(
-        "SELECT description, quantity, unit_price, amount FROM invoice_line_items WHERE invoice_id = ? ORDER BY id",
+        "SELECT description, quantity, unit_price, amount FROM invoice_line_items WHERE invoice_id = %s ORDER BY id",
         (inv["id"],),
     ).fetchall()
-    header = f"SCT Sun Country Tech\nInvoice {inv['invoice_ref']}\nIssue date: {inv['issue_date']}\n"
-    lines = [header]
+    header = "Sunset Country Tech"
+    lines = [f"Invoice {inv['invoice_ref']}", f"Issue date: {inv['issue_date']}", ""]
     for it in items:
         lines.append(f"  {it['description']} x{it['quantity']} @ {float(it['unit_price']):.2f}")
     lines += [
@@ -267,68 +297,66 @@ def _quote_pdf(conn, inv):
 
 
 def _render_pdf(header, body, filename):
-    """Render a small A4 PDF with header + wrapped body text."""
+    """Render a small valid A4 PDF with wrapped text (stdlib only)."""
     import io
 
     W, H = 595.0, 842.0
-    left, right, top, bottom = 40.0, W - 40.0, 50.0, H - 50.0
+    left, right, top = 40.0, 555.0, 800.0
     maxw = right - left
 
-    def wrap(text, maxw):
-        words = text.split()
-        lines, cur = [], ""
-        for w in words:
-            trial = (cur + " " + w).strip()
-            if _approx(trial) <= maxw:
+    def approx(s):
+        return len(s) * 0.52 + 2
+
+    def wrap(text):
+        out, cur = [], ""
+        for word in text.split():
+            trial = (cur + " " + word).strip()
+            if approx(trial) <= maxw:
                 cur = trial
             else:
                 if cur:
-                    lines.append(cur)
-                cur = w
+                    out.append(cur)
+                cur = word
         if cur:
-            lines.append(cur)
-        return lines
+            out.append(cur)
+        return out
 
-    def _approx(s):
-        return len(s) * 0.52 + 2
+    def esc(s):
+        return s.replace("\\", "\\\\5c").replace("(", "\\\\28").replace(")", "\\\\29")
 
-    def escape(s):
-        return s.replace("\\", "\\5c").replace("(", "\\28").replace(")", "\\29").replace("\n", "\\n")
+    lines = []
+    for source in (header, body):
+        for raw in source.split("\n"):
+            lines.extend(wrap(raw))
 
-    lines = wrap(body, maxw)
-    first_line_y = top - 14
-    line_gap = 14
-    start_y = first_line_y - (len(lines) - 1) * line_gap
+    stream_parts = ["BT /F1 12 Tf 1 0 0 1 %.2f %d Td 14 TL" % (left, top)]
+    for i, line in enumerate(lines):
+        if i:
+            stream_parts.append("T*")
+        stream_parts.append("(%s) Tj" % esc(line))
+    stream_parts.append("ET")
+    stream = "\n".join(stream_parts).encode("latin-1", "replace")
 
-    objects = []
-    objects.append(f"<< /Type /Catalog /Pages 2 0 R >>")
-    objects.append(f"<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
-    objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {W} {H}] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>")
-    objects.append(f"<< /Type /Font /Subtype /Helvetica /BaseFont /Helvetica >>")
-    objects.append(f"<< /Length {len(body) * 12} 0 R >>")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        ("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.0f %.0f] "
+         "/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>" % (W, H)).encode(),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+    ]
 
-    buf = io.BytesIO()
-    b = buf.write
-    b(b"%PDF-1.4\n")
-
-    def emit(obj_no, raw):
-        nonlocal b
-        b(f"{obj_no} 0 obj\n{raw}\nendobj\n")
-
-    emit(1, objects[0])
-    emit(2, objects[1])
-    emit(3, objects[2])
-    emit(4, objects[3])
-    stream = f"BT /F1 12 Tf 1 0 0 1 {left} {start_y} Td\n({escape(header)}) Tj\n"
-    for ln in lines:
-        stream += f"0 -14 0 1 Tm ({escape(ln)}) Tj\n"
-    stream += "ET"
-    objects[4] = f"<< /Length {len(stream)} 0 R >>"
-    emit(5, f"<< /Length {len(stream)} 0 R >>\nstream\n{stream}\nendstream")
-
-    xref = len(objects) + 1
-    b(f"xref\n0 {xref}\n0000000000 65535 f \n")
-    for i, o in enumerate(objects, start=1):
-        b(f"{b(o, 10)} {i} 0000000000 z \n")
-    b(f"trailer\n<< /Size {xref} /Root {len(objects)} 0 R >>\nstartxref\n{xref}\n%%%%EOF")
-    return buf.getvalue()
+    out = io.BytesIO()
+    out.write(b"%PDF-1.4\n")
+    offsets = [0]
+    for i, obj in enumerate(objects, start=1):
+        offsets.append(out.tell())
+        out.write(("%d 0 obj\n" % i).encode() + obj + b"\nendobj\n")
+    xref_at = out.tell()
+    out.write(("xref\n0 %d\n" % (len(objects) + 1)).encode())
+    out.write(b"0000000000 65535 f \n")
+    for offset in offsets[1:]:
+        out.write(("%010d 00000 n \n" % offset).encode())
+    out.write(("trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF"
+               % (len(objects) + 1, xref_at)).encode())
+    return out.getvalue()

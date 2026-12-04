@@ -1,0 +1,32 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <p class="crumb"><a href="/">Home</a> / Services</p>
+    <div class="section-head">
+      <p class="eyebrow">Services</p>
+      <h1>Technology help across Mildura and Sunraysia</h1>
+      <p class="lede">From a single broken device to everyday IT support for a small business — explore what Sunset Country Tech can help with.</p>
+    </div>
+    <div class="grid grid-3">
+      {% for svc in services %}
+      <a class="card service-card" href="/services/{{ svc.slug }}">
+        <h3>{{ svc.title }}</h3>
+        <p>{{ svc.short_description }}</p>
+        <span>View service →</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+<section class="section section--cream">
+  <div class="container center">
+    <h2>Not sure which service you need?</h2>
+    <p class="lede">Just describe the problem. We will work out the right approach with you.</p>
+    <div class="btn-row" style="justify-content:center">
+      <a class="btn btn-primary" href="/support/request">Request Support</a>
+      <a class="btn btn-outline" href="/quote">Ask for a Quote</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

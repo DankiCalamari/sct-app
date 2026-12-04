@@ -1,0 +1,49 @@
+{% extends "public/base.html" %}
+{% block content %}
+<article class="section">
+  <div class="container">
+    <p class="crumb"><a href="/">Home</a> / <a href="/services">Services</a> / {{ page.title }}</p>
+    <header class="section-head">
+      <p class="eyebrow">Service</p>
+      <h1>{{ page.title }}</h1>
+      <p class="detail-lead">{{ page.short_description }}</p>
+    </header>
+
+    <div class="split">
+      <div>
+        <div class="detail-block">
+          <h2>Overview</h2>
+          {% for para in page.overview.splitlines() if para.strip() %}<p>{{ para.strip() }}</p>{% endfor %}
+        </div>
+        <div class="detail-block">
+          <h2>Common problems we help with</h2>
+          <ul class="check-list">{% for item in problems %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+        <div class="detail-block">
+          <h2>What this service includes</h2>
+          <ul class="check-list">{% for item in includes %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+      </div>
+      <aside>
+        <div class="panel">
+          <h3>What you can expect</h3>
+          <ul class="check-list">{% for item in expects %}<li>{{ item }}</li>{% endfor %}</ul>
+          <p style="margin:1rem 0 0"><a class="btn btn-primary" href="/support/request?type={{ page.slug }}">Request assistance</a></p>
+        </div>
+      </aside>
+    </div>
+
+    {% if faqs %}
+    <div class="detail-block">
+      <h2>Questions about {{ page.title|lower }}</h2>
+      {% for item in faqs %}<div class="qa"><strong>{{ item }}</strong></div>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="detail-block">
+      <a class="btn btn-dark" href="/quote">Ask for a quote</a>
+      <a class="btn btn-outline" href="/contact" style="margin-left:.5rem">Contact SCT</a>
+    </div>
+  </div>
+</article>
+{% endblock %}

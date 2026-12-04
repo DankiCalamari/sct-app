@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Mail · SCT{% endblock %}
+{% block header %}<h1>Mail &amp; communications</h1>{% endblock %}
+{% block content %}
+<div style="display:flex;gap:10px;margin-bottom:16px">
+  <a class="btn btn-sm btn-secondary" href="/admin/mail/settings">Mail settings</a>
+  <a class="btn btn-sm btn-secondary" href="/admin/website/settings">Website settings</a>
+</div>
+<div class="card">
+  <p class="subtitle">Outbound mail is sent over SMTP. Inbound replies are imported from IMAP and linked to tickets when the subject contains a TKT- reference.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>When</th><th>Direction</th><th>From</th><th>Subject</th><th>Status</th></tr></thead>
+    <tbody>{% for m in messages %}<tr>
+      <td>{{ m.created_at[:16]|replace('T',' ') }}</td>
+      <td>{{ m.direction|title }}</td>
+      <td>{{ m.from_email }}</td>
+      <td>{{ m.subject }}</td>
+      <td><span class="badge">{{ m.status }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if not messages %}<p class="empty">No mail recorded yet.</p>{% endif %}
+</div>
+{% for m in messages if m.direction == 'inbound' and m.status not in ('replied','closed') %}
+<div class="card" style="margin-top:16px;max-width:760px">
+  <h3>{{ m.subject }}</h3>
+  <p class="muted">From {{ m.from_email }}{% if m.customer_id %} · linked customer #{{ m.customer_id }}{% endif %}</p>
+  <pre style="white-space:pre-wrap;font:inherit;background:#f7f7f5;padding:12px;border-radius:6px">{{ m.body }}</pre>
+  <form method="post" action="/admin/mail/{{ m.id }}/reply">
+    <div class="field"><label>Reply</label><textarea class="textarea" name="body" required></textarea></div>
+    <button class="btn btn-primary" type="submit">Send reply via SMTP</button>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

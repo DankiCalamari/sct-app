@@ -1,0 +1,63 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <p class="crumb"><a href="/">Home</a> / {{ 'Request a Quote' if mode == 'quote' else 'Request Support' }}</p>
+    <div class="section-head">
+      <p class="eyebrow">{{ 'Quotes' if mode == 'quote' else 'Support' }}</p>
+      <h1>{{ 'Request a quote' if mode == 'quote' else 'Request support' }}</h1>
+      <p class="lede">Tell us as much as you can about the issue. The more detail you provide, the easier it is for us to assess it. Fields marked * are required.</p>
+    </div>
+
+    <div class="form-shell">
+      <div class="form-note">We will send a confirmation with your reference number. SCT will never charge for work without confirming the scope and any required approval with you first.</div>
+      {% if errors %}<div class="notice notice-error">Please check the highlighted fields below.</div>{% endif %}
+      <form method="post" action="{{ '/quote' if mode == 'quote' else '/support/request' }}" enctype="multipart/form-data">
+        <input type="hidden" name="_ts" value="{{ form_ts }}">
+        <div class="honeypot"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+
+        <h2>Your details</h2>
+        <div class="form-grid">
+          <div class="field"><label for="first_name">First name *</label><input id="first_name" name="first_name" value="{{ values.get('first_name','') }}" required>{% if errors.get('first_name') %}<span class="err">{{ errors.first_name }}</span>{% endif %}</div>
+          <div class="field"><label for="last_name">Last name *</label><input id="last_name" name="last_name" value="{{ values.get('last_name','') }}" required>{% if errors.get('last_name') %}<span class="err">{{ errors.last_name }}</span>{% endif %}</div>
+          <div class="field"><label for="email">Email *</label><input id="email" name="email" type="email" value="{{ values.get('email','') }}" required>{% if errors.get('email') %}<span class="err">{{ errors.email }}</span>{% endif %}</div>
+          <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" value="{{ values.get('phone','') }}"></div>
+          <div class="field field-full"><label for="business_name">Business or organisation (optional)</label><input id="business_name" name="business_name" value="{{ values.get('business_name','') }}"></div>
+          <div class="field"><label for="preferred_contact">Preferred contact method</label><select id="preferred_contact" name="preferred_contact"><option value="email" {% if values.get('preferred_contact','email') == 'email' %}selected{% endif %}>Email</option><option value="phone" {% if values.get('preferred_contact') == 'phone' %}selected{% endif %}>Phone</option></select></div>
+          <div class="field"><label for="location_suburb">Suburb / location</label><input id="location_suburb" name="location_suburb" value="{{ values.get('location_suburb','') }}" placeholder="e.g. Mildura"></div>
+        </div>
+
+        <h2 style="margin-top:1.5rem">The device or issue</h2>
+        <div class="form-grid">
+          <div class="field"><label for="enquiry_type">What do you need?</label><select id="enquiry_type" name="enquiry_type">
+            {% for t in enquiry_types %}<option value="{{ t }}" {% if values.get('enquiry_type', 'Quote request' if mode == 'quote' else 'General enquiry') == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+          </select></div>
+          <div class="field"><label for="device_type">Device type</label><input id="device_type" name="device_type" value="{{ values.get('device_type','') }}" placeholder="e.g. Desktop, workstation"></div>
+          <div class="field"><label for="device_make">Make</label><input id="device_make" name="device_make" value="{{ values.get('device_make','') }}"></div>
+          <div class="field"><label for="device_model">Model</label><input id="device_model" name="device_model" value="{{ values.get('device_model','') }}"></div>
+          <div class="field field-full"><label for="serial_number">Serial number (optional)</label><input id="serial_number" name="serial_number" value="{{ values.get('serial_number','') }}"></div>
+          <div class="field field-full"><label for="description">Describe the problem *</label><textarea id="description" name="description" required>{{ values.get('problem_description','') }}</textarea>{% if errors.get('description') %}<span class="err">{{ errors.description }}</span>{% endif %}</div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field"><label for="urgency">How urgent is it?</label><select id="urgency" name="urgency">
+            {% for key,label in [('low','Low — no rush'),('normal','Normal'),('high','High — affecting work'),('urgent','Urgent')] %}
+            <option value="{{ key }}" {% if values.get('urgency','normal') == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select></div>
+          <div class="field"><label for="preferred_service">Preferred service (optional)</label><select id="preferred_service" name="preferred_service">
+            <option value="">Not sure</option>
+            {% for key,label in [('workshop','Workshop repair'),('remote','Remote support'),('onsite','On-site support'),('collection','Collection'),('dropoff','Drop-off')] %}
+            <option value="{{ key }}" {% if values.get('preferred_service') == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select></div>
+          <div class="field"><label for="preferred_date">Preferred date (optional)</label><input id="preferred_date" name="preferred_date" type="date" value="{{ values.get('preferred_date','') }}"></div>
+          <div class="field"><label for="attachments">Photos or documents (optional)</label><input id="attachments" name="attachments" type="file" multiple accept="image/*,.pdf,.doc,.docx,.txt"></div>
+        </div>
+
+        <label class="consent"><input type="checkbox" name="consent" value="1" required> I have read and agree to the <a href="/privacy">privacy policy</a>. *</label>
+        {% if errors.get('consent') %}<div class="err">{{ errors.consent }}</div>{% endif %}
+        <div class="btn-row"><button class="btn btn-primary" type="submit">{{ 'Send quote request' if mode == 'quote' else 'Send request' }}</button></div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

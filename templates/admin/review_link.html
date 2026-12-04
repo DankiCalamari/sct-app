@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Review link · SCT{% endblock %}
+{% block header %}<h1>Secure review link</h1>{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px">
+  <p>Quote <strong>{{ quote.quote_ref }}</strong>. This link is single-use in effect: once the customer responds, the token is marked as used. Only the token hash is stored on the server.</p>
+  <div class="field"><label>Customer review link</label>
+    <input class="input" readonly value="{{ request_host }}{{ link }}" id="review-link">
+  </div>
+  <p style="font-size:.85rem;color:#667">Copy this link into an email to the customer. The public host must be configured (<code>SCT_PUBLIC_HOSTS</code>) for the link to work.</p>
+  <button class="btn btn-primary" type="button" onclick="document.getElementById('review-link').select();document.execCommand('copy')">Copy link</button>
+  <p style="margin-top:1rem"><a href="/quotes/{{ quote.id }}">Back to quote →</a></p>
+</div>
+{% endblock %}

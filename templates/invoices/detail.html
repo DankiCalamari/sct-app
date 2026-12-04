@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ inv.invoice_ref }} · SCT{% endblock %}
+{% block header %}<h1>Invoice {{ inv.invoice_ref }}</h1>{% endblock %}
+{% block content %}
+<div class="card">
+  <p>Issued {{ inv.issue_date[:10] }} · Status <span class="badge">{{ inv.status }}</span> · Payment <span class="badge">{{ inv.payment_status }}</span></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Amount</th></tr></thead>
+    <tbody>{% for i in items %}<tr>
+      <td>{{ i.description }}</td><td>{{ i.quantity }}</td>
+      <td>${{ '%.2f'|format(i.unit_price) }}</td><td>${{ '%.2f'|format(i.amount) }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p style="margin-top:1rem">Subtotal ${{ '%.2f'|format(inv.subtotal) }} · GST ${{ '%.2f'|format(inv.gst_amount) }} · <strong>Total ${{ '%.2f'|format(inv.total) }}</strong></p>
+  <p>Hnry reference: {{ inv.hnry_ref or 'not set' }} · Sync status: {{ inv.hnry_status or 'not attempted' }}</p>
+  <div class="form-actions">
+    <a class="btn btn-sm" href="{{ download }}">Download PDF</a>
+    <form method="post" action="/invoices/{{ inv.id }}/sync-hnry" style="display:inline">
+      <button class="btn btn-sm" type="submit">Sync to Hnry</button>
+    </form>
+    {% if inv.payment_status != 'paid' %}
+    <form method="post" action="/invoices/{{ inv.id }}/mark-paid" style="display:inline">
+      <button class="btn btn-sm btn-success" type="submit" onclick="return confirm('Only mark paid when payment is confirmed. Continue?');">Mark paid</button>
+    </form>
+    {% endif %}
+    {% if role == 'admin' %}
+    <form method="post" action="/invoices/{{ inv.id }}/delete" style="display:inline">
+      <button class="btn btn-sm btn-danger" type="submit" onclick="return confirm('Delete invoice {{ inv.invoice_ref }}? This cannot be undone.');">Delete invoice</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -40,7 +40,7 @@ from pymysql import cursors as _cursors  # noqa: E402
 
 import config  # noqa: E402
 
-_SCHEMA_PATH = os.path.join(config.PROJECT_ROOT, "migrations", "001_initial.sql")
+_MIGRATIONS_DIR = os.path.join(config.PROJECT_ROOT, "migrations")
 
 # --------------------------------------------------------------------------- #
 # timestamps
@@ -191,13 +191,38 @@ def apply_migrations(db_path=None):
         conn.close()
 
 
+def _migration_version(filename):
+    match = re.match(r"^(\d+)_", filename)
+    return int(match.group(1)) if match else None
+
+
 def _apply_schema(conn):
-    with open(_SCHEMA_PATH, "r", encoding="utf-8") as fh:
-        sql = fh.read()
-    for stmt in split_sql_script(sql):
-        if stmt.strip():
-            conn.execute(stmt).close()
-    conn.commit()
+    """Apply every numbered migration exactly once, in version order.
+
+    A stale version row (from an older build) simply skips that file; fresh
+    installs start with no bookkeeping table and apply 001 first.
+    """
+    names = sorted(
+        (n for n in os.listdir(_MIGRATIONS_DIR) if re.match(r"^\d+_.*\.sql$", n)),
+        key=lambda n: _migration_version(n) or 0,
+    )
+    versions = set()
+    try:
+        versions = {r["version"] for r in conn.execute("SELECT version FROM schema_version").fetchall()}
+    except Exception:
+        pass  # schema_version is created by migration 001 on a fresh database
+
+    for name in names:
+        version = _migration_version(name)
+        if version is None or version in versions:
+            continue
+        with open(os.path.join(_MIGRATIONS_DIR, name), "r", encoding="utf-8") as fh:
+            sql = fh.read()
+        for stmt in split_sql_script(sql):
+            if stmt.strip():
+                conn.execute(stmt).close()
+        conn.commit()
+        versions.add(version)
 
 
 def split_sql_script(sql):
@@ -226,6 +251,11 @@ def _first_one(conn, sql, params=()):
     if row is None:
         return None
     return row[0] if isinstance(row, tuple) else next(iter(row.values()))
+
+
+def _last_insert_id(conn):
+    """Return last_insert_id() from a DictCursor row (dict, not tuple)."""
+    return list(conn.execute("SELECT last_insert_id()").fetchone().values())[0]
 
 
 def _fetch_all(conn, sql, params=()):
@@ -296,11 +326,29 @@ def save_customer(conn, fields):
         vals,
     )
     conn.commit()
-    return conn.execute("SELECT last_insert_id()").fetchone()[0]
+    return _last_insert_id(conn)
 
 
 def customer_by_id(conn, customer_id):
     return conn.execute("SELECT * FROM customers WHERE id = %s", (customer_id,)).fetchone()
+
+
+def update_customer(conn, customer_id, fields):
+    """Update an existing customer by database id. Only supplied fields change."""
+    existing = customer_by_id(conn, customer_id) or {}
+    keys = [
+        "first_name", "last_name", "business_name", "email", "phone_primary",
+        "phone_alternative", "customer_type", "billing_address", "service_address",
+        "preferred_contact", "notes", "status",
+    ]
+    keys = [k for k in keys if k in fields]
+    if not keys:
+        return customer_id
+    sets = ", ".join(f"{k} = %s" for k in keys) + ", updated_at = %s"
+    vals = [fields.get(k, existing.get(k)) for k in keys] + [now_iso(), customer_id]
+    conn.execute(f"UPDATE customers SET {sets} WHERE id = %s", vals)
+    conn.commit()
+    return customer_id
 
 
 def customers_list(conn, search="", status=None, type_=None, limit=200):
@@ -389,7 +437,7 @@ def save_device(conn, customer_id, ticket_id, make, model, serial_imei, device_i
         (customer_id, ticket_id, make, model, serial_imei, device_info, now_iso()),
     )
     conn.commit()
-    return conn.execute("SELECT last_insert_id()").fetchone()[0]
+    return _last_insert_id(conn)
 
 
 def devices_by_customer(conn, customer_id):
@@ -432,7 +480,7 @@ def save_ticket(conn, fields):
         vals,
     )
     conn.commit()
-    new_id = conn.execute("SELECT last_insert_id()").fetchone()[0]
+    new_id = _last_insert_id(conn)
     _append_status_history(conn, new_id, None, fields.get("status") or "new_enquiry",
                            fields.get("assigned_to"))
     return new_id
@@ -536,7 +584,7 @@ def save_appointment(conn, fields):
         vals,
     )
     conn.commit()
-    return conn.execute("SELECT last_insert_id()").fetchone()[0]
+    return _last_insert_id(conn)
 
 
 def appointment_by_id(conn, appt_id):
@@ -613,7 +661,7 @@ def save_quote(conn, fields):
         vals,
     )
     conn.commit()
-    return conn.execute("SELECT last_insert_id()").fetchone()[0]
+    return _last_insert_id(conn)
 
 
 def quote_by_id(conn, quote_id):
@@ -700,7 +748,7 @@ def save_invoice(conn, fields):
         vals,
     )
     conn.commit()
-    return conn.execute("SELECT last_insert_id()").fetchone()[0]
+    return _last_insert_id(conn)
 
 
 def invoice_by_id(conn, invoice_id):
@@ -785,7 +833,7 @@ def save_service_record(conn, fields):
         vals,
     )
     conn.commit()
-    return conn.execute("SELECT last_insert_id()").fetchone()[0]
+    return _last_insert_id(conn)
 
 
 def service_records(conn, customer_id=None, ticket_id=None, limit=500):
@@ -854,7 +902,7 @@ def save_upload(conn, original_name, stored_name, mime_type, size_bytes, user_id
         (original_name, stored_name, mime_type, size_bytes, user_id, now_iso(), reference_type, reference_id),
     )
     conn.commit()
-    return conn.execute("SELECT last_insert_id()").fetchone()[0]
+    return _last_insert_id(conn)
 
 
 def file_uploads_by_ref(conn, reference_type, reference_id):
@@ -962,3 +1010,69 @@ def _append_value(fk_cols, monetary_cols, k, v):
     if k in monetary_cols and v is not None:
         return v
     return None if v is None else str(v)
+
+
+# --------------------------------------------------------------------------- #
+# Ticket notes / status and quote listing helpers used by the internal app
+# --------------------------------------------------------------------------- #
+def quotes_list(conn, search="", status=None, customer_id=None, limit=200):
+    sql = "SELECT * FROM quotes WHERE 1=1"
+    params = []
+    if customer_id:
+        sql += " AND customer_id = %s"
+        params.append(customer_id)
+    if search:
+        sql += " AND (quote_ref LIKE %s OR issued_to_email LIKE %s)"
+        params += ["%" + search + "%"] * 2
+    if status:
+        sql += " AND status = %s"
+        params.append(status)
+    sql += " ORDER BY id DESC LIMIT %s"
+    params.append(limit)
+    return conn.execute(sql, params).fetchall()
+
+
+def ticket_internal_notes(conn, ticket_id):
+    return conn.execute(
+        "SELECT * FROM ticket_internal_notes WHERE ticket_id = %s ORDER BY id DESC", (ticket_id,)
+    ).fetchall()
+
+
+def ticket_customer_notes(conn, ticket_id):
+    return conn.execute(
+        "SELECT * FROM ticket_customer_notes WHERE ticket_id = %s ORDER BY id DESC", (ticket_id,)
+    ).fetchall()
+
+
+def save_ticket_internal_note(conn, ticket_id, author, note):
+    conn.execute(
+        "INSERT INTO ticket_internal_notes (ticket_id, author, note, created_at) VALUES (%s,%s,%s,%s)",
+        (ticket_id, author, note, now_iso()),
+    )
+    conn.commit()
+
+
+def save_ticket_customer_note(conn, ticket_id, author, note):
+    conn.execute(
+        "INSERT INTO ticket_customer_notes (ticket_id, author, note, created_at) VALUES (%s,%s,%s,%s)",
+        (ticket_id, author, note, now_iso()),
+    )
+    conn.commit()
+
+
+def update_ticket_assigned_to(conn, ticket_id, user_id):
+    conn.execute(
+        "UPDATE tickets SET assigned_to = %s, updated_at = %s WHERE id = %s",
+        (user_id, now_iso(), ticket_id),
+    )
+    conn.commit()
+
+
+def update_ticket_status(conn, ticket_id, status, changed_by=None, note=""):
+    old = ticket_by_id(conn, ticket_id)
+    conn.execute(
+        "UPDATE tickets SET status = %s, updated_at = %s WHERE id = %s",
+        (status, now_iso(), ticket_id),
+    )
+    conn.commit()
+    _append_status_history(conn, ticket_id, old["status"] if old else None, status, changed_by, note)

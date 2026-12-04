@@ -1,0 +1,35 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:640px">
+    <p class="crumb"><a href="/">Home</a> / My account</p>
+    <p class="eyebrow">Customer portal</p>
+    <h1>Sign in</h1>
+    {% if message %}<div class="notice notice-{{ 'ok' if 'created' in message else 'error' }}">{{ message }}</div>{% endif %}
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Existing account</h3>
+        <form method="post" action="/login">
+          <input type="hidden" name="action" value="login">
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required></div>
+          <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required></div>
+          <button class="btn btn-primary" type="submit">Sign in</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Create an account</h3>
+        <p style="font-size:.9rem;color:var(--muted)">Use the email you gave SCT and the reference number from your confirmation.</p>
+        <form method="post" action="/login">
+          <input type="hidden" name="action" value="register">
+          <div class="field"><label for="remail">Email</label><input id="remail" name="email" type="email" required></div>
+          <div class="field"><label for="reference">Enquiry reference</label><input id="reference" name="reference" placeholder="ENQ-XXXXXXXXXX" required></div>
+          <div class="field"><label for="rpassword">Password (10+ characters)</label><input id="rpassword" name="password" type="password" minlength="10" required></div>
+          <button class="btn btn-dark" type="submit">Create account</button>
+        </form>
+      </div>
+    </div>
+    <p style="margin-top:1.5rem;font-size:.9rem;color:var(--muted)">Need help signing up? <a href="/contact">Contact SCT</a>.</p>
+  </div>
+</section>
+{% endblock %}

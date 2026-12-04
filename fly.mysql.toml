@@ -1,0 +1,29 @@
+# Fly.io — MySQL 8 for SCT (private-network only, no public port)
+# Deploy: fly deploy -c fly.mysql.toml
+#
+# Required secrets (set before first deploy):
+#   fly secrets set -a sct-mysql \
+#     MYSQL_ROOT_PASSWORD=<strong-random> \
+#     MYSQL_PASSWORD=<strong-random>
+#
+# The web app reaches this over Fly's private network at
+# sct-mysql.internal:3306. No public IP or port is exposed for MySQL.
+
+app = "sct-mysql"
+primary_region = "syd"
+
+[build]
+  image = "mysql:8.0"
+
+[env]
+  MYSQL_DATABASE = "sct"
+  MYSQL_USER = "sct"
+  MYSQL_ROOT_HOST = "%"
+
+[[mounts]]
+  source = "sct_mysql_data"
+  destination = "/var/lib/mysql"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1024mb"

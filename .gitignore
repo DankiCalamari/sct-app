@@ -20,6 +20,7 @@ env/
 .env
 .env.local
 .env.*.local
+deploy/.secrets.env
 cert/
 
 # OS / editors
@@ -34,3 +35,7 @@ cert/
 
 # Logs (already covered by data/, but be explicit)
 *.log
+
+# Crash dumps
+core
+core.*

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Service history · {{ customer.first_name }} {{ customer.last_name }}{% endblock %}
+{% block header %}<h1>Service history — {{ customer.first_name }} {{ customer.last_name }}</h1>{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Add service record</h2>
+  <form method="post" action="/customers/{{ customer.id }}/service">
+    <div class="field"><label>Issue reported</label><textarea class="textarea" name="issue"></textarea></div>
+    <div class="field"><label>Diagnostics</label><textarea class="textarea" name="diagnostics"></textarea></div>
+    <div class="field"><label>Work performed</label><textarea class="textarea" name="work_performed"></textarea></div>
+    <div class="field"><label>Parts used</label><input class="input" name="parts_used"></div>
+    <div class="field"><label>Labour hours</label><input class="input" type="number" step="0.25" name="labour_hours" value="0"></div>
+    <div class="field"><label>Outcome</label><textarea class="textarea" name="outcome"></textarea></div>
+    <div class="field"><label>Warranty notes</label><textarea class="textarea" name="warranty"></textarea></div>
+    <div class="field"><label>Internal technician notes</label><textarea class="textarea" name="technician_notes"></textarea></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save service record</button></div>
+  </form>
+</div>
+<div class="card" style="margin-top:16px">
+  <h2>Records</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Issue</th><th>Work</th><th>Outcome</th><th></th></tr></thead>
+    <tbody>{% for r in records %}<tr>
+      <td>{{ r.service_date[:10] }}</td>
+      <td>{{ (r.issue or '')[:120] }}</td>
+      <td>{{ (r.work_performed or '')[:120] }}</td>
+      <td>{{ (r.outcome or '')[:120] }}</td>
+      <td><a href="/service-records/{{ r.id }}/report">Report</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if not records %}<p class="empty">No service records yet.</p>{% endif %}
+</div>
+{% endblock %}

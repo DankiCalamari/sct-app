@@ -44,14 +44,32 @@
     </div>
     <div class="field">
       <label for="customer_id">Customer</label>
-      <select class="select" id="customer_id" name="customer_id">
-        <option value="">— Select existing customer —</option>
-        {% set _ = customers|selectattr('id')|list %}
-        {% for c in customers %}
-          <option value="{{ c.id }}" {% if form.customer_id|string == c.id|string %}selected{% endif %}>{{ c.first_name }} {{ c.last_name }} ({{ c.customer_id }})</option>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select class="select" id="customer_id" name="customer_id" style="flex:1;">
+          <option value="">— Select existing customer —</option>
+          {% for c in customers %}
+            <option value="{{ c.id }}" {% if form.customer_id|string == c.id|string %}selected{% endif %}>{{ c.first_name }} {{ c.last_name }} ({{ c.customer_id }})</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-secondary btn-sm" type="button" data-quick-customer="qc-ticket">+ New customer</button>
+      </div>
+      <div id="qc-ticket" hidden style="border:1px solid var(--slate-200);border-radius:8px;padding:12px;margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
+        <input class="input" name="first_name" placeholder="First name" required>
+        <input class="input" name="last_name" placeholder="Last name" required>
+        <input class="input" name="email" type="email" placeholder="Email" required>
+        <input class="input" name="phone_primary" placeholder="Phone">
+        <button class="btn btn-primary btn-sm" type="button" data-quick-customer-submit data-select="customer_id">Create and select</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="device_id">Registered device (optional)</label>
+      <select class="select" id="device_id" name="device_id">
+        <option value="">— Enter device details manually —</option>
+        {% for d in devices %}
+        <option value="{{ d.id }}" data-customer-id="{{ d.customer_id }}">{{ d.first_name }} {{ d.last_name }} — {{ (d.make or '') }} {{ (d.model or '') }}{% if d.serial_imei %} ({{ d.serial_imei }}){% endif %}</option>
         {% endfor %}
-        <option value="new">+ New customer…</option>
       </select>
+      <p class="hint">Choose a customer first to filter this list. Selecting a device fills in the make, model and serial below.</p>
     </div>
     <div class="field">
       <label for="enquiry_id">Enquiry (optional)</label>

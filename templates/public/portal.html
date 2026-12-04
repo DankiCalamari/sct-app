@@ -1,0 +1,105 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container">
+    <p class="crumb"><a href="/">Home</a> / My account</p>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap">
+      <div>
+        <p class="eyebrow">Customer portal</p>
+        <h1>Hello, {{ customer.first_name if customer else 'there' }}</h1>
+        <p class="lede">Here is the current status of your requests with Sunset Country Tech.</p>
+      </div>
+      <form method="post" action="/logout-customer"><button class="btn btn-outline" type="submit">Sign out</button></form>
+    </div>
+
+    <div class="portal-grid">
+      <div class="stat"><b>{{ tickets|selectattr('status','ne','closed')|list|length }}</b><span>Open requests</span></div>
+      <div class="stat"><b>{{ quotes|selectattr('status','equalto','sent')|list|length }}</b><span>Quotes to review</span></div>
+      <div class="stat"><b>{{ appointments|selectattr('status','equalto','scheduled')|list|length }}</b><span>Upcoming appointments</span></div>
+      <div class="stat"><b>{{ invoices|rejectattr('payment_status','equalto','paid')|list|length }}</b><span>Outstanding invoices</span></div>
+    </div>
+
+    <div class="detail-block">
+      <h2>Service requests</h2>
+      {% if tickets %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Reference</th><th>What it is</th><th>Status</th><th>Updated</th></tr></thead>
+        <tbody>{% for t in tickets %}<tr>
+          <td>{{ t.ticket_ref }}</td>
+          <td>{{ t.title }}</td>
+          <td><span class="pill {{ 'pill-ok' if t.status in ['completed','ready_for_collection'] else 'pill-alt' if t.status in ['awaiting_customer_approval','approved'] else 'pill-warn' }}">{{ STATUS_LABELS.get(t.status, t.status) }}</span></td>
+          <td>{{ t.updated_at[:10] }}</td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p>No service requests yet. <a href="/support/request">Request support →</a></p>{% endif %}
+    </div>
+
+    <div class="detail-block">
+      <h2>Quotes</h2>
+      {% if quotes %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Quote</th><th>Total</th><th>Valid until</th><th>Status</th><th></th></tr></thead>
+        <tbody>{% for q in quotes %}<tr>
+          <td>{{ q.quote_ref }}</td>
+          <td>${{ '%.2f'|format(q.total) }}</td>
+          <td>{{ q.expiry_date[:10] }}</td>
+          <td><span class="pill {{ 'pill-ok' if q.status == 'approved' else 'pill-warn' }}">{{ q.status|title }}</span></td>
+          <td>{% if q.status in ['draft','sent','viewed'] %}<a href="/portal/quotes/{{ q.id }}/review">Review →</a>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p>No quotes have been issued yet.</p>{% endif %}
+    </div>
+
+    <div class="grid grid-2">
+      <div class="detail-block">
+        <h2>Appointments</h2>
+        {% if appointments %}
+        <div class="table-wrap"><table>
+          <thead><tr><th>When</th><th>Type</th><th>Status</th></tr></thead>
+          <tbody>{% for a in appointments %}<tr>
+            <td>{{ a.scheduled_for }} {{ a.start_time }}</td>
+            <td>{{ a.appt_type|replace('_',' ')|title }}</td>
+            <td>{{ a.status|title }}</td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}<p>No appointments scheduled.</p>{% endif %}
+      </div>
+      <div class="detail-block">
+        <h2>Invoices</h2>
+        {% if invoices %}
+        <div class="table-wrap"><table>
+          <thead><tr><th>Reference</th><th>Total</th><th>Payment</th></tr></thead>
+          <tbody>{% for i in invoices %}<tr>
+            <td>{{ i.invoice_ref }}</td>
+            <td>${{ '%.2f'|format(i.total) }}</td>
+            <td>{{ i.payment_status|title }}</td>
+          </tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}<p>No invoices issued.</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="detail-block">
+      <h2>Service history</h2>
+      {% if services %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Work performed</th><th>Outcome</th></tr></thead>
+        <tbody>{% for s in services %}<tr>
+          <td>{{ s.service_date[:10] }}</td>
+          <td>{{ (s.work_performed or s.issue or '')[:160] }}</td>
+          <td>{{ (s.outcome or '')[:160] }}</td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p>No completed service records yet.</p>{% endif %}
+      <p style="margin-top:1rem"><a href="/contact">Request a service report →</a></p>
+    </div>
+
+    {% if notes %}
+    <div class="detail-block">
+      <h2>Updates from SCT</h2>
+      {% for n in notes %}<div class="qa"><strong>{{ n.created_at[:16]|replace('T',' ') }}</strong><span>{{ n.note }}</span></div>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

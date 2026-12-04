@@ -123,7 +123,7 @@
     <div class="field" style="margin-top:12px;">
       <label for="internal-note">Internal note</label>
       <textarea class="textarea" id="internal-note" placeholder="Technical notes…"></textarea>
-      <button class="btn btn-secondary btn-sm" id="internal-save" style="margin-top:8px;">Add internal note</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-note-kind="internal" data-ticket-id="{{ t.id }}" id="internal-save" style="margin-top:8px;">Add internal note</button>
     </div>
   </div>
   <div style="flex:1">
@@ -131,7 +131,7 @@
     <div class="field" style="margin-top:12px;">
       <label for="customer-note">Customer-facing note</label>
       <textarea class="textarea" id="customer-note" placeholder="Progress update for the customer…"></textarea>
-      <button class="btn btn-secondary btn-sm" id="customer-save" style="margin-top:8px;">Add customer update</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-note-kind="customer" data-ticket-id="{{ t.id }}" id="customer-save" style="margin-top:8px;">Add customer update</button>
     </div>
   </div>
 </div>

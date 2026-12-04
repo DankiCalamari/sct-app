@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Invoices · SCT{% endblock %}
+{% block header %}<h1>Invoices</h1>{% endblock %}
+{% block content %}
+<div class="card">
+  <p><a class="btn btn-primary btn-sm" href="/invoices/new">Prepare invoice</a></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Ref</th><th>Total</th><th>Status</th><th>Payment</th><th>Hnry</th><th></th></tr></thead>
+    <tbody>{% for i in invoices %}<tr>
+      <td>{{ i.invoice_ref }}</td><td>${{ '%.2f'|format(i.total) }}</td>
+      <td><span class="badge">{{ i.status }}</span></td><td>{{ i.payment_status }}</td>
+      <td>{{ i.hnry_status or 'not synced' }}</td>
+      <td><a class="btn btn-sm" href="/invoices/{{ i.id }}">View</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if not invoices %}<p class="empty">No invoices yet.</p>{% endif %}
+</div>
+{% endblock %}

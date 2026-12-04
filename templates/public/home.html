@@ -1,0 +1,116 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="container hero-inner">
+    <p class="eyebrow">Mildura · Sunraysia · Local technology support</p>
+    <h1>{{ settings.get('hero_heading', 'Local tech repair and IT support across Mildura and Sunraysia.') }}</h1>
+    <p>{{ settings.get('hero_subheading', '') }}</p>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="/support/request">{{ settings.get('hero_primary_cta', 'Request Support') }}</a>
+      <a class="btn btn-secondary" href="/services">{{ settings.get('hero_secondary_cta', 'Explore Our Services') }}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section section--cream">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">What we do</p>
+      <h2>Practical help with the technology you rely on</h2>
+      <p class="lede">Practical IT support, troubleshooting and home technology help — handled by a local business that explains things plainly.</p>
+    </div>
+    <div class="grid grid-3">
+      {% for svc in services %}
+      <a class="card service-card" href="/services/{{ svc.slug }}">
+        <h3>{{ svc.title }}</h3>
+        <p>{{ svc.short_description }}</p>
+        <span>View service →</span>
+      </a>
+      {% endfor %}
+    </div>
+    <p style="margin-top:1.5rem"><a href="/services">See all services →</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container split">
+    <div>
+      <p class="eyebrow">Why SCT</p>
+      <h2>{{ blocks.get('why_choose').title if blocks.get('why_choose') else 'Why choose Sunset Country Tech' }}</h2>
+      <p class="detail-lead">Local support, friendly service and practical solutions — without the jargon.</p>
+      <ul class="check-list">
+        {% for line in (blocks.get('why_choose').body if blocks.get('why_choose') else '').splitlines() if line.strip() %}
+        <li>{{ line.strip() }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Our approach</p>
+      <h3>Clear communication from start to finish</h3>
+      <p>Tell us what is happening with your device or system. We will assess the problem, explain what we find, and confirm any quote before chargeable work goes ahead.</p>
+      <p><a href="/about">More about SCT →</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--cream">
+  <div class="container">
+    <div class="section-head center">
+      <p class="eyebrow">The process</p>
+      <h2>{{ blocks.get('process').title if blocks.get('process') else 'How it works' }}</h2>
+    </div>
+    <div class="grid grid-3">
+      {% for line in (blocks.get('process').body if blocks.get('process') else '').splitlines() if line.strip() %}
+      <div class="card">
+        <span class="card-index">{{ '%02d'|format(loop.index) }}</span>
+        <p style="margin:0">{{ line.strip() }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container split">
+    <div>
+      <p class="eyebrow">Local</p>
+      <h2>Serving Mildura and the Sunraysia region</h2>
+      <p class="detail-lead">{{ blocks.get('service_area_intro').body if blocks.get('service_area_intro') else 'Availability of remote, workshop, collection and on-site services may depend on your location and the type of job.' }}</p>
+      <div class="btn-row"><a class="btn btn-dark" href="/service-area">View service area</a></div>
+    </div>
+    <div>
+      <ul class="tags">
+        {% for area in areas %}<li>{{ area.name }}</li>{% endfor %}
+      </ul>
+      <p style="margin-top:1rem;font-size:.9rem;color:var(--muted)">Service areas can be updated by SCT administrators as the business grows.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Questions</p>
+      <h2>Common questions</h2>
+    </div>
+    <div class="grid grid-2">
+      {% for item in faqs %}<div class="qa"><strong>{{ item.question }}</strong><span>{{ item.answer }}</span></div>{% endfor %}
+    </div>
+    <p style="margin-top:1.25rem"><a href="/faq">See all FAQs →</a></p>
+  </div>
+</section>
+
+{% set cta = blocks.get('final_cta') %}
+<section class="section section--charcoal">
+  <div class="container center">
+    <p class="eyebrow">Get in touch</p>
+    <h2>{{ cta.title if cta else 'Need a hand with technology?' }}</h2>
+    <p class="lede" style="color:#d9d5cd">{{ cta.body if cta else 'Tell us what is going on and we will get back to you.' }}</p>
+    <div class="btn-row" style="justify-content:center">
+      <a class="btn btn-primary" href="{{ cta.cta_url if cta and cta.cta_url else '/support/request' }}">{{ cta.cta_label if cta and cta.cta_label else 'Request Support' }}</a>
+      <a class="btn btn-secondary" href="/quote">Request a Quote</a>
+      <a class="btn btn-secondary" href="/contact">Contact SCT</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Audit log · SCT{% endblock %}
+{% block header %}<h1>Audit log</h1>{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-wrap"><table>
+    <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+    <tbody>{% for l in logs %}<tr>
+      <td>{{ l.created_at[:16]|replace('T',' ') }}</td>
+      <td>{{ l.user_id or 'system' }}</td>
+      <td>{{ l.action }}</td>
+      <td>{{ l.entity_type }} {{ l.entity_id or '' }}</td>
+      <td>{{ (l.details or '')[:160] }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if not logs %}<p class="empty">No audit events recorded yet.</p>{% endif %}
+</div>
+{% endblock %}

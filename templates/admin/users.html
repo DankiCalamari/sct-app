@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Users · SCT{% endblock %}
+{% block header %}<h1>Staff users</h1>{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>
+    <tbody>{% for u in users %}<tr>
+      <td>{{ u.name }}</td><td>{{ u.email }}</td><td><span class="badge">{{ u.role }}</span></td>
+      <td>{{ 'Active' if u.is_active else 'Disabled' }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+<div class="card" style="margin-top:16px;max-width:680px">
+  <h2>Add user</h2>
+  <form method="post" action="/admin/users">
+    <div class="field"><label>Name</label><input class="input" name="name" required></div>
+    <div class="field"><label>Email</label><input class="input" type="email" name="email" required></div>
+    <div class="field"><label>Password (10+ characters)</label><input class="input" type="password" name="password" minlength="10" required></div>
+    <div class="field"><label>Role</label><select class="select" name="role">
+      <option value="viewer">Viewer</option><option value="technician">Technician</option><option value="admin">Administrator</option>
+    </select></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Create user</button></div>
+  </form>
+</div>
+{% endblock %}

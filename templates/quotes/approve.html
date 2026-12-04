@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Quote decision · SCT{% endblock %}
+{% block header %}<h1>Record quote decision — {{ q.quote_ref }}</h1>{% endblock %}
+{% block content %}
+<div class="card" style="max-width:680px">
+  <p>Recorded manually when a customer responds by phone or email. Total: ${{ '%.2f'|format(q.total) }}</p>
+  <form method="post" action="/quotes/{{ q.id }}/approve">
+    <div class="field"><label>Approver name</label><input class="input" name="approver_name" required></div>
+    <div class="field"><label>Approver email</label><input class="input" type="email" name="approver_email" required></div>
+    <div class="field"><label>Comment</label><textarea class="textarea" name="comment"></textarea></div>
+    <div class="field"><label>Decision</label><select class="select" name="decision">
+      <option value="approved">Approved</option><option value="declined">Declined</option>
+    </select></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save decision</button></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Quotes · SCT{% endblock %}
+{% block header %}<h1>Quotes</h1>{% endblock %}
+{% block content %}
+<div class="card">
+  <p><a class="btn btn-primary btn-sm" href="/quotes/new">New quote</a></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Quote</th><th>Customer</th><th>Total</th><th>Status</th><th>Expiry</th><th></th></tr></thead>
+    <tbody>{% for q in quotes %}<tr>
+      <td>{{ q.quote_ref }}</td><td>{{ q.issued_to_email or '—' }}</td>
+      <td>${{ '%.2f'|format(q.total) }}</td><td><span class="badge">{{ q.status }}</span></td>
+      <td>{{ q.expiry_date[:10] }}</td>
+      <td><a class="btn btn-sm" href="/quotes/{{ q.id }}">View</a>
+          <a class="btn btn-sm" href="/quotes/{{ q.id }}/approve">Decision</a>
+          <a class="btn btn-sm" href="/admin/quotes/{{ q.id }}/review-link">Review link</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if not quotes %}<p class="empty">No quotes yet.</p>{% endif %}
+</div>
+{% endblock %}

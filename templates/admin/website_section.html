@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · SCT{% endblock %}
+{% block header %}<h1>{{ heading }}</h1>{% endblock %}
+{% block content %}
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+  {% for label, url in sections %}<a class="btn btn-sm btn-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
+  <a class="btn btn-sm btn-secondary" href="/">View public site</a>
+</div>
+{% if note %}<div class="flash flash-warning">{{ note }}</div>{% endif %}
+{% if rows %}
+<div class="card">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Item</th><th style="width:180px">Actions</th></tr></thead>
+    <tbody>
+      {% for r in rows %}<tr>
+        <td>{{ row_label(r) }}</td>
+        <td>
+          <a class="btn btn-sm" href="{{ row_edit|format(r.id) }}">Edit</a>
+          {% if delete_base %}
+          <form method="post" action="{{ delete_base }}/{{ r.id }}/delete" style="display:inline" onsubmit="return confirm('Delete this item?');">
+            <button class="btn btn-sm btn-danger" type="submit">Delete</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+<div class="card" style="margin-top:16px;max-width:760px">
+  <h2>{{ form_title or 'Edit' }}</h2>
+  <form method="post" action="{{ form_action }}">
+    {% for f in fields %}
+    <div class="field">
+      {% if f.kind == 'hidden' %}
+        <input type="hidden" name="{{ f.name }}" value="{{ f.value }}">
+      {% elif f.kind == 'checkbox' or f.kind == 'checkbox_on' %}
+        <label><input type="checkbox" name="{{ f.name }}" value="1" {% if f.kind == 'checkbox_on' %}checked{% endif %}> {{ f.label }}</label>
+      {% elif f.kind == 'textarea' %}
+        <label>{{ f.label }}</label><textarea class="textarea" name="{{ f.name }}">{{ f.value }}</textarea>
+      {% elif f.kind == 'select' %}
+        <label>{{ f.label }}</label>
+        <select class="select" name="{{ f.name }}">{% for o in f.extra.split(',') if o %}<option value="{{ o }}" {% if o == f.value %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+      {% else %}
+        <label>{{ f.label }}</label><input class="input" type="{{ f.kind }}" name="{{ f.name }}" value="{{ f.value }}">
+      {% endif %}
+    </div>
+    {% endfor %}
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div>
+  </form>
+</div>
+{% endblock %}

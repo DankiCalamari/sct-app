@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Mail settings · SCT{% endblock %}
+{% block header %}<h1>Mail settings</h1>{% endblock %}
+{% macro text_field(name, label, value, hint='') %}
+<div class="field"><label for="{{ name }}">{{ label }}</label>
+  <input class="input" id="{{ name }}" name="{{ name }}" value="{{ value or '' }}">
+  {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
+</div>
+{% endmacro %}
+{% block content %}
+<div class="card" style="margin-bottom:16px">
+  <a class="btn btn-sm btn-secondary" href="/admin/mail">← Communications</a>
+  <p class="subtitle" style="margin-top:12px">These settings override the environment defaults and apply to both the public and internal services. Passwords are never shown again once saved.</p>
+</div>
+<form method="post" action="/admin/mail/settings">
+  <input type="hidden" name="action" value="save">
+  <div class="grid grid-2">
+    <div class="card">
+      <h2>General &amp; SMTP</h2>
+      <div class="field"><label for="email_method">Email method</label>
+        <select class="select" id="email_method" name="email_method">
+          <option value="local" {% if cfg.email_method == 'local' %}selected{% endif %}>Local logging (no real mail)</option>
+          <option value="smtp" {% if cfg.email_method == 'smtp' %}selected{% endif %}>SMTP</option>
+        </select>
+      </div>
+      {{ text_field('email_from', 'From address', cfg.email_from) }}
+      {{ text_field('email_reply_to', 'Reply-To address', cfg.email_reply_to) }}
+      {{ text_field('smtp_host', 'SMTP host', cfg.smtp_host) }}
+      {{ text_field('smtp_port', 'SMTP port', cfg.smtp_port) }}
+      {{ text_field('smtp_user', 'SMTP username', cfg.smtp_user) }}
+      <div class="field"><label for="smtp_password">SMTP password</label>
+        <input class="input" id="smtp_password" name="smtp_password" type="password"
+               placeholder="{{ '•••••• saved — leave blank to keep' if has_smtp_password else 'Enter password' }}" autocomplete="new-password">
+      </div>
+      {% if has_smtp_password %}<label class="checkbox"><input type="checkbox" name="clear_smtp_password" value="1"> Clear saved SMTP password</label>{% endif %}
+      <div class="field"><label for="smtp_security">SMTP security</label>
+        <select class="select" id="smtp_security" name="smtp_security">
+          <option value="ssl" {% if cfg.smtp_security == 'ssl' %}selected{% endif %}>SSL/TLS on port 465 (recommended)</option>
+          <option value="starttls" {% if cfg.smtp_security != 'ssl' and cfg.smtp_security != 'none' %}selected{% endif %}>STARTTLS on port 587</option>
+          <option value="none" {% if cfg.smtp_security == 'none' %}selected{% endif %}>None</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>IMAP inbox</h2>
+      <div class="field"><label for="imap_enabled">Poll inbox</label>
+        <select class="select" id="imap_enabled" name="imap_enabled">
+          <option value="0" {% if cfg.imap_enabled != '1' %}selected{% endif %}>Disabled</option>
+          <option value="1" {% if cfg.imap_enabled == '1' %}selected{% endif %}>Enabled</option>
+        </select>
+      </div>
+      {{ text_field('imap_host', 'IMAP host', cfg.imap_host) }}
+      {{ text_field('imap_port', 'IMAP port', cfg.imap_port) }}
+      {{ text_field('imap_user', 'IMAP username', cfg.imap_user) }}
+      <div class="field"><label for="imap_password">IMAP password</label>
+        <input class="input" id="imap_password" name="imap_password" type="password"
+               placeholder="{{ '•••••• saved — leave blank to keep' if has_imap_password else 'Enter password' }}" autocomplete="new-password">
+      </div>
+      {% if has_imap_password %}<label class="checkbox"><input type="checkbox" name="clear_imap_password" value="1"> Clear saved IMAP password</label>{% endif %}
+      <div class="field"><label for="imap_use_ssl">Use SSL/TLS</label>
+        <select class="select" id="imap_use_ssl" name="imap_use_ssl">
+          <option value="1" {% if cfg.imap_use_ssl == '1' %}selected{% endif %}>Yes (usually port 993)</option>
+          <option value="0" {% if cfg.imap_use_ssl == '0' %}selected{% endif %}>No (usually port 143)</option>
+        </select>
+      </div>
+      {{ text_field('imap_mailbox', 'Mailbox', cfg.imap_mailbox) }}
+      {{ text_field('imap_poll_seconds', 'Poll interval (seconds)', cfg.imap_poll_seconds) }}
+    </div>
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Save settings</button></div>
+</form>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Test SMTP</h2>
+    <p class="subtitle">Sends a short test message using the saved settings.</p>
+    <form method="post" action="/admin/mail/settings">
+      <input type="hidden" name="action" value="test_smtp">
+      <div class="field"><label for="test_to">Send test to</label>
+        <input class="input" id="test_to" name="test_to" type="email" value="{{ cfg.email_reply_to }}" required>
+      </div>
+      <button class="btn btn-primary" type="submit">Send test email</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Test IMAP</h2>
+    <p class="subtitle">Connects, logs in and selects the mailbox without changing messages.</p>
+    <form method="post" action="/admin/mail/settings">
+      <input type="hidden" name="action" value="test_imap">
+      <button class="btn btn-primary" type="submit">Test connection</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

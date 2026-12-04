@@ -117,6 +117,61 @@ export SCT_DB_ENGINE=mysql SCT_DB_HOST=127.0.0.1 SCT_DB_PORT=3306 SCT_DB_USER=ro
 python3 -m pytest tests/test_sct_mysql.py -v
 ```
 
+## AI Branding Studio (Cloudflare Workers AI)
+
+An integrated AI image-generation feature. Generate, save, preview, regenerate, download and delete branding artwork using Cloudflare Workers AI. Fully server-side — no Cloudflare credentials ever reach the browser.
+
+### Setup
+
+1. Create a Cloudflare API token (Workers AI: Workers AI → API) and copy your Account ID.
+2. Add to `.env` / the server environment (never commit real values):
+
+   ```bash
+   CLOUDFLARE_ACCOUNT_ID=your-account-id
+   CLOUDFLARE_API_TOKEN=your-api-token
+   CLOUDFLARE_AI_MODEL=@cf/black-forest-labs/flux-2-klein-4b   # primary
+   CLOUDFLARE_FALLBACK_MODEL=@cf/black-forest-labs/flux-1-schnell  # fallback
+   # SCT_AI_TIMEOUT=90
+   ```
+
+3. Apply the new migration (`migrations/0011_ai_branding.sql`) — the app applies all pending migrations automatically on startup.
+4. Restart the app. All logged-in users can open **AI Branding Studio** from the sidebar.
+5. As an administrator, open **AI Branding → Settings** (`/admin/ai-branding`) to enable/disable generation, set the default/fallback model, defaults, per-user and global daily limits, allowed styles, and test Cloudflare connectivity.
+
+### What it does
+
+- **Generate** from a prompt with style presets, aspect ratio/resolution, model choice, optional SCT brand preset (colours, personality, typography) and a negative prompt (FLUX.2 Klein only).
+- **Library** per user: view, open larger, download, delete, regenerate (creates a new version linked to the parent) and reuse prior prompts.
+- **Usage tracking**: per-user daily limit and a global daily limit, with a usage indicator. Generation is refused with a clear message when a quota is hit; rate limiting protects against abuse.
+- **Security**: credentials server-side only; all endpoints require login; image download is owner-or-admin only; images are stored on persistent disk under `data/ai_images/` with metadata in `ai_images` (no binaries in the database); path traversal blocked; prompt/dimension/model validated; every action audited.
+
+### Models
+
+- Primary: `@cf/black-forest-labs/flux-2-klein-4b` (FLUX.2 Klein — multipart form data, supports negative prompt).
+- Fallback: `@cf/black-forest-labs/flux-1-schnell` (FLUX.1 Schnell — JSON body, no negative prompt). Used automatically if the primary is unavailable.
+
+### Files
+
+| File | Purpose |
+|---|---|
+| `cloudflare_ai.py` | Workers AI client (stdlib HTTP), model-specific request formats, fallback, response normalisation, connectivity test. |
+| `ai_branding.py` | Feature logic, data layer, image storage, usage accounting, rate limiting, routes (studio + API + admin settings). |
+| `migrations/011_ai_branding.sql` | `ai_images`, `ai_usage`, `ai_daily_global`, `ai_settings`. |
+| `templates/ai_branding/studio.html` | Studio UI. |
+| `templates/admin/ai_branding.html` | Administrator settings/usage page. |
+| `static/css/ai-branding.css`, `static/js/ai-branding.js` | Studio styles and behaviour. |
+| `static/js/ai-branding-admin.js` | Admin connectivity test. |
+
+### Testing
+
+```bash
+# Pure logic tests always run; DB tests need a reachable MySQL.
+python -m unittest tests.test_ai_branding -v
+# or: python -m pytest tests/test_ai_branding.py -v
+```
+
+The end-to-end generation test patches the Cloudflare HTTP layer and exercises the real validation → storage → usage-accounting → library flow against the real schema.
+
 ## Appendix: what this app covers
 
 - ✅ Customers, customers list/form/detail, duplicate prevention

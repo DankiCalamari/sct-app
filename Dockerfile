@@ -1,35 +1,27 @@
-# SCT — Sun Country Tech internal web app
-#
-# Dockerfile: builds a minimal, zero-dependency container for the app.
-#   * python:3.14-slim (stdlib http.server + jinja2 + pure-Python pymysql)
-#   * no system library compilation required
-#   * runs as a non-root user (sct)
-#
-# Requires MySQL (8.x) as a separate service or host-side instance.
-# Pair this image with the included ``docker-compose.yml`` which also
-# provisions a MySQL 8 container (see ``docker-compose.yml``).
-#
-# Quick start:
-#   docker compose up --build -d
-#
-# Environment variables are read from the host's env or a ``.env`` file
-# adjacent to the docker-compose.yml.  See README.md for the full list.
+# SCT web image — Fly.io / generic container deployment.
 FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Install Python deps (pymysql is pure-python; no compile step needed).
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the application (and migrations + templates)
-COPY . .
+COPY app.py auth.py config.py db.py emailer.py hnry.py public_site.py site_admin.py site_data.py ./
+COPY migrations ./migrations
+COPY templates ./templates
+COPY static ./static
 
-# Create a non-root user to run the server.
-RUN useradd --create-home --shell /bin/bash sct \
+RUN useradd --create-home --shell /usr/sbin/nologin sct \
+    && mkdir -p /app/data /app/uploads \
     && chown -R sct:sct /app
 USER sct
 
-# App listens on 0.0.0.0:8080 (Docker publishes this port).
 EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=3)"
+
 CMD ["python", "app.py"]

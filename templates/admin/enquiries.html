@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Enquiries · SCT{% endblock %}
+{% block header %}<h1>Enquiry inbox</h1>{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:16px">
+  <form method="get" action="/enquiries" style="display:flex;gap:10px;flex-wrap:wrap">
+    <input class="input" name="search" placeholder="Search name, email or reference" value="{{ search }}" style="max-width:320px">
+    <select class="select" name="status" style="max-width:200px">
+      <option value="">All statuses</option>
+      {% for s in ['new','in_progress','converted','closed','spam'] %}
+      <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s|title }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Filter</button>
+  </form>
+</div>
+<div class="card">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Reference</th><th>Customer</th><th>Type</th><th>Urgency</th><th>Status</th><th>Received</th><th></th></tr></thead>
+    <tbody>
+      {% for r in rows %}<tr>
+        <td>{{ r.enquiry_ref or ('#' ~ r.id) }}</td>
+        <td>{{ r.first_name }} {{ r.last_name }}<br><span style="font-size:.8rem;color:#667">{{ r.email }}</span></td>
+        <td>{{ r.enquiry_type or 'General enquiry' }}</td>
+        <td>{{ r.urgency or 'normal' }}</td>
+        <td><span class="badge">{{ r.status }}</span></td>
+        <td>{{ r.received_at[:16]|replace('T',' ') }}</td>
+        <td><a class="btn btn-sm" href="/enquiries/{{ r.id }}">Review</a></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if not rows %}<p class="empty">No enquiries match this filter.</p>{% endif %}
+</div>
+{% endblock %}

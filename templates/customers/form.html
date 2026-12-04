@@ -61,7 +61,7 @@
     <input type="hidden" name="customer_id" value="{{ form.customer_id or '' }}">
     <div class="form-actions">
       <button class="btn btn-primary" type="submit">{{ 'Save changes' if form.customer_id else 'Create customer' }}</button>
-      <a class="btn btn-secondary" href="{{ url_for('customer_detail', cid=form.customer_id or 0) }}">Cancel</a>
+      <a class="btn btn-secondary" href="{{ url_for('customer_detail', cid=form.get('id', 0)) }}">Cancel</a>
     </div>
   </form>
 </div>

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}AI Branding Settings · SCT{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ai-branding.css') }}?v=1">
+<script src="{{ url_for('static', filename='js/ai-branding-admin.js') }}?v=1" defer></script>
+{% endblock %}
+{% block header %}<h1>AI Branding Studio · Settings</h1>{% endblock %}
+{% block content %}
+<div class="ai-admin">
+  <div class="ai-admin-nav">
+    <a class="ai-btn ai-btn-sm ai-btn-secondary" href="/ai-branding">← Open studio</a>
+    <a class="ai-btn ai-btn-sm ai-btn-secondary" href="/admin/ai-branding">Settings</a>
+  </div>
+
+  <div class="ai-admin-grid">
+    <!-- configuration form -->
+    <section class="ai-card">
+      <h2 class="ai-card-title">Configuration</h2>
+      <form method="post" action="/admin/ai-branding" id="ai-settings-form">
+        <label class="ai-check">
+          <input type="checkbox" name="ai_enabled" value="1" {% if settings.get('ai_enabled') == '1' %}checked{% endif %}>
+          Enable AI image generation
+        </label>
+
+        <div class="ai-field">
+          <label class="ai-label" for="set_default_model">Default model</label>
+          <select id="set_default_model" class="ai-select" name="default_model">
+            <option value="@cf/black-forest-labs/flux-2-klein-4b" {% if settings.get('default_model') == '@cf/black-forest-labs/flux-2-klein-4b' %}selected{% endif %}>FLUX.2 Klein 4B (preferred)</option>
+            <option value="@cf/black-forest-labs/flux-1-schnell" {% if settings.get('default_model') == '@cf/black-forest-labs/flux-1-schnell' %}selected{% endif %}>FLUX.1 Schnell (fast)</option>
+          </select>
+        </div>
+
+        <div class="ai-field">
+          <label class="ai-label" for="set_fallback_model">Fallback model</label>
+          <select id="set_fallback_model" class="ai-select" name="fallback_model">
+            <option value="@cf/black-forest-labs/flux-1-schnell" {% if settings.get('fallback_model') == '@cf/black-forest-labs/flux-1-schnell' %}selected{% endif %}>FLUX.1 Schnell</option>
+            <option value="@cf/black-forest-labs/flux-2-klein-4b" {% if settings.get('fallback_model') == '@cf/black-forest-labs/flux-2-klein-4b' %}selected{% endif %}>FLUX.2 Klein 4B</option>
+          </select>
+          <div class="ai-muted ai-field-hint">Used automatically if the primary model is unavailable.</div>
+        </div>
+
+        <div class="ai-row">
+          <div class="ai-field">
+            <label class="ai-label" for="set_default_width">Default width</label>
+            <input id="set_default_width" class="ai-input" type="number" name="default_width" min="256" max="1536" step="16" value="{{ settings.get('default_width') or '1024' }}">
+          </div>
+          <div class="ai-field">
+            <label class="ai-label" for="set_default_height">Default height</label>
+            <input id="set_default_height" class="ai-input" type="number" name="default_height" min="256" max="1536" step="16" value="{{ settings.get('default_height') or '1024' }}">
+          </div>
+        </div>
+
+        <div class="ai-row">
+          <div class="ai-field">
+            <label class="ai-label" for="set_per_user">Per-user daily limit</label>
+            <input id="set_per_user" class="ai-input" type="number" name="per_user_daily_limit" min="0" max="10000" value="{{ settings.get('per_user_daily_limit') or '20' }}">
+          </div>
+          <div class="ai-field">
+            <label class="ai-label" for="set_global">Global daily limit</label>
+            <input id="set_global" class="ai-input" type="number" name="global_daily_limit" min="0" max="100000" value="{{ settings.get('global_daily_limit') or '200' }}">
+          </div>
+        </div>
+
+        <div class="ai-row">
+          <div class="ai-field">
+            <label class="ai-label" for="set_neurons">Neurons / image (estimate)</label>
+            <input id="set_neurons" class="ai-input" type="number" name="neurons_per_image_estimate" min="0" max="100000" value="{{ settings.get('neurons_per_image_estimate') or '100' }}">
+          </div>
+          <div class="ai-field">
+            <label class="ai-label" for="set_timeout">Timeout (seconds)</label>
+            <input id="set_timeout" class="ai-input" type="number" name="timeout_seconds" min="10" max="300" value="{{ settings.get('timeout_seconds') or '90' }}">
+          </div>
+        </div>
+
+        <div class="ai-field">
+          <span class="ai-label">Allowed styles</span>
+          <div class="ai-style-grid">
+            {% for s in styles %}
+            <label class="ai-check ai-check-inline">
+              <input type="checkbox" name="allowed_styles" value="{{ s }}" {% if s in allowed_styles %}checked{% endif %}>
+              {{ s }}
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="ai-field">
+          <div class="ai-field-hint ai-muted">
+            Cloudflare account: <code>{{ account_masked or 'not configured' }}</code> ·
+            {% if credentials_ready %}credentials present{% else %}credentials missing{% endif %}
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="ai-btn ai-btn-primary" type="submit">Save settings</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- usage + connectivity -->
+    <section class="ai-card">
+      <h2 class="ai-card-title">Usage &amp; connectivity</h2>
+
+      <div class="ai-usage-bar">
+        <div class="ai-usage-text">
+          Global: <span id="admin-global-used">{{ usage.global_used_today }}</span> / <span id="admin-global-limit">{{ usage.global_limit_today }}</span> images today
+        </div>
+        <div class="ai-usage-track"><div class="ai-usage-fill" id="admin-global-fill" style="width: {{ admin_global_pct }}%"></div></div>
+      </div>
+      <div class="ai-usage-text ai-muted">
+        Images generated today: <span id="admin-today">{{ usage.used_today }}</span> ·
+        Total images in library: <span id="admin-total">{{ usage.total_images_all_time or 0 }}</span> ·
+        Users generating: <span id="admin-users">{{ usage.total_users_generating or 0 }}</span>
+      </div>
+
+      <div class="ai-admin-actions">
+        <button id="ai-test-conn" class="ai-btn ai-btn-secondary" type="button">Test Cloudflare connectivity</button>
+        <div id="ai-test-result" class="ai-test-result" hidden></div>
+      </div>
+
+      <h3 class="ai-subtitle">Recent generations</h3>
+      <div class="ai-table-wrap">
+        <table class="ai-table">
+          <thead><tr><th>ID</th><th>User</th><th>Style</th><th>Model</th><th>Size</th><th>When</th></tr></thead>
+          <tbody>
+          {% for img in recent %}
+            <tr>
+              <td>{{ img.id }}</td>
+              <td>{{ img.user_id }}</td>
+              <td>{{ img.style }}</td>
+              <td class="ai-truncate" title="{{ img.model }}">{{ img.model }}</td>
+              <td>{{ img.width }}×{{ img.height }}</td>
+              <td>{{ img.created_at[:16] }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="ai-empty">No generations yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

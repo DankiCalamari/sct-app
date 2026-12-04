@@ -1,0 +1,18 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:820px">
+    <p class="crumb"><a href="/">Home</a> / {{ page.title }}</p>
+    {% if review_required %}
+    <div class="notice notice-warn">Draft for business review — confirm this policy with Sunset Country Tech before relying on it.</div>
+    {% endif %}
+    <p class="eyebrow">Information</p>
+    <h1>{{ page.title }}</h1>
+    <div style="margin-top:1.5rem">
+      {% for para in paragraphs %}<p>{{ para }}</p>{% endfor %}
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:2rem 0">
+    <p><a href="/contact">Questions? Contact SCT →</a></p>
+  </div>
+</section>
+{% endblock %}

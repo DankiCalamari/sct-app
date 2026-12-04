@@ -1,0 +1,11 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:680px">
+    <div class="notice notice-ok"><strong>Response recorded.</strong> Quote {{ quote.quote_ref }} was {{ decision }}.</div>
+    <h1>Thank you</h1>
+    <p>SCT has been notified of your decision. If you approved the quote, we will be in touch about scheduling the work.</p>
+    <div class="btn-row"><a class="btn btn-dark" href="/">Back to home</a></div>
+  </div>
+</section>
+{% endblock %}

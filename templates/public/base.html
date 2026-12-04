@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ meta_description }}">
+  <link rel="canonical" href="{{ canonical }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ meta_description }}">
+  {% if canonical %}<meta property="og:url" content="{{ canonical }}">{% endif %}
+  <meta name="theme-color" content="#20252B">
+  <link rel="icon" href="{{ favicon_url or '/static/favicon.svg' }}" type="image/x-icon">
+  <link rel="stylesheet" href="/static/css/public.css?v=3">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Sunset Country Tech",
+    "alternateName": "SCT",
+    "email": "support@sunsetcountry.tech",
+    "telephone": "+61415474056",
+    "url": {{ settings.get('website', '') | tojson }},
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Mildura",
+      "addressRegion": "Victoria",
+      "addressCountry": "AU"
+    },
+    "areaServed": {{ nav_areas | map(attribute='name') | list | tojson }}
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        {% if logo_url %}<img class="brand-logo" src="{{ logo_url }}" alt="{{ settings.get('business_name', 'Sunset Country Tech') }}" style="max-height:38px;max-width:150px;width:auto;height:auto;object-fit:contain">{% else %}<span class="brand-mark">SCT</span>{% endif %}
+        <span>Sunset Country Tech<small>Local tech support · Sunraysia</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation" onclick="document.getElementById('main-nav').classList.toggle('open')">☰</button>
+      <nav class="nav" id="main-nav">
+        <a href="/services">Services</a>
+        <a href="/service-area">Service area</a>
+        <a href="/about">About</a>
+        <a href="/faq">FAQ</a>
+        <a href="/contact">Contact</a>
+        <a href="/login">My account</a>
+        <a class="nav-cta" href="/support/request">Request Support</a>
+      </nav>
+    </div>
+  </header>
+
+  {% if flash_list %}
+  <div class="container" style="padding-top:1.25rem">
+    {% for item in flash_list %}
+      <div class="notice notice-{{ 'error' if item.category == 'error' else 'ok' }}">{{ item.message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>Sunset Country Tech</h4>
+          <p>{{ settings.get('footer_note', '') }}</p>
+          <p>{{ settings.get('location', 'Mildura, Victoria, Australia') }}</p>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <ul>
+            <li><a href="mailto:{{ settings.get('email', '') }}">{{ settings.get('email', '') }}</a></li>
+            <li>{{ settings.get('phone', '') }}</li>
+            <li><a href="/contact">Send an enquiry</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="/services">Services</a></li>
+            <li><a href="/service-area">Service area</a></li>
+            <li><a href="/about">About</a></li>
+            <li><a href="/faq">FAQ</a></li>
+            <li><a href="/login">Customer portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Areas we serve</h4>
+          <p>{{ nav_areas | map(attribute='name') | join(', ') }}</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© {{ now_year if now_year else '2026' }} Sunset Country Tech. All rights reserved.</span>
+        <span>
+          <a href="/privacy">Privacy</a> ·
+          <a href="/terms">Terms</a> ·
+          <a href="/service-terms">Service terms</a> ·
+          <a href="/remote-support-consent">Remote support consent</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:720px">
+    <div class="notice notice-ok"><strong>Request received.</strong> Thank you — we have your details.</div>
+    <p class="eyebrow">Confirmation</p>
+    <h1>Your reference number</h1>
+    <p>Keep this number for your records. If you need to contact us about this request, quote:</p>
+    <div class="panel" style="margin:1.5rem 0">
+      <strong style="font-family:'Space Grotesk',sans-serif;font-size:1.8rem;letter-spacing:.04em">{{ enquiry.enquiry_ref }}</strong>
+    </div>
+    <p>We have sent an acknowledgement to <strong>{{ enquiry.email }}</strong> and notified SCT staff. We will be in touch using your preferred contact method.</p>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="/login">Create or access your account</a>
+      <a class="btn btn-outline" href="/">Back to home</a>
+    </div>
+    <p style="margin-top:1.5rem;font-size:.9rem;color:var(--muted)">To set up a customer account, choose “Create account” on the sign-in page and enter this email address together with the reference number above.</p>
+  </div>
+</section>
+{% endblock %}

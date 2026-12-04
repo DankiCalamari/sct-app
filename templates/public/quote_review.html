@@ -1,0 +1,48 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:860px">
+    <p class="crumb"><a href="/">Home</a> / Quote {{ quote.quote_ref }}</p>
+    <p class="eyebrow">Quote for your approval</p>
+    <h1>Quote {{ quote.quote_ref }}</h1>
+    <p class="lede">Issued {{ quote.issue_date[:10] }} · Valid until {{ quote.expiry_date[:10] }} · Status: {{ quote.status|replace('_',' ')|title }}</p>
+    {% if message %}<div class="notice notice-error">{{ message }}</div>{% endif %}
+
+    <div class="table-wrap" style="margin:1.5rem 0">
+      <table>
+        <thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead>
+        <tbody>
+          {% for item in items %}<tr><td>{{ item.description }}</td><td>{{ item.quantity }}</td><td>${{ '%.2f'|format(item.unit_price) }}</td><td>${{ '%.2f'|format(item.amount) }}</td></tr>{% endfor %}
+          {% if not items %}<tr><td colspan="4">No line items recorded. Contact SCT if this looks wrong.</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <p>Subtotal: <strong>${{ '%.2f'|format(quote.subtotal) }}</strong><br>GST: <strong>${{ '%.2f'|format(quote.gst_amount) }}</strong></p>
+      <p style="font-size:1.3rem;margin:0"><strong>Total: ${{ '%.2f'|format(quote.total) }}</strong></p>
+      {% if quote.terms %}<p style="margin-top:1rem"><strong>Terms:</strong> {{ quote.terms }}</p>{% endif %}
+      {% if quote.notes %}<p><strong>Notes:</strong> {{ quote.notes }}</p>{% endif %}
+    </div>
+
+    {% if quote.status in ['draft','sent','viewed'] %}
+    <div class="detail-block">
+      <h2>Your decision</h2>
+      <p>Approving this quote confirms you are happy for SCT to proceed with the work described. If anything is unclear, <a href="/contact">contact us</a> before responding.</p>
+      <form method="post" action="/quote/review/{{ token }}">
+        <div class="form-grid">
+          <div class="field"><label for="name">Your name *</label><input id="name" name="name" required></div>
+          <div class="field"><label for="email">Your email *</label><input id="email" name="email" type="email" required></div>
+          <div class="field field-full"><label for="comment">Comments (optional)</label><textarea id="comment" name="comment" style="min-height:90px"></textarea></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="submit" name="decision" value="approved">Approve quote</button>
+          <button class="btn btn-outline" type="submit" name="decision" value="declined">Decline quote</button>
+        </div>
+      </form>
+    </div>
+    {% else %}
+    <div class="notice notice-ok" style="margin-top:1.5rem">A response has already been recorded for this quote. Contact SCT if you need to discuss it.</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

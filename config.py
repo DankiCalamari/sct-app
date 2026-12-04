@@ -24,6 +24,15 @@ SECRET_KEY = os.environ.get(
     "dev-only-change-me-in-production--set-sct_secret_key",
 )
 
+# Production hardening. In production the built-in demo accounts are disabled
+# unless explicitly allowed, and an initial admin can be bootstrapped from env.
+ENV = os.environ.get("SCT_ENV", "dev").strip().lower()
+ALLOW_DEMO_USERS = (
+    os.environ.get("SCT_ALLOW_DEMO_USERS", "0") == "1" or ENV != "production"
+)
+BOOTSTRAP_ADMIN_EMAIL = os.environ.get("SCT_BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
+BOOTSTRAP_ADMIN_PASSWORD = os.environ.get("SCT_BOOTSTRAP_ADMIN_PASSWORD", "")
+
 # --------------------------------------------------------------------------- #
 # Authentication mode
 # --------------------------------------------------------------------------- #
@@ -65,6 +74,19 @@ SMTP_PORT = int(os.environ.get("SCT_SMTP_PORT", "587"))
 SMTP_USER = os.environ.get("SCT_SMTP_USER", "")
 SMTP_PASSWORD = os.environ.get("SCT_SMTP_PASSWORD", "")
 SMTP_USE_TLS = os.environ.get("SCT_SMTP_USE_TLS", "1") == "1"
+SMTP_SECURITY = os.environ.get(
+    "SCT_SMTP_SECURITY", "starttls" if SMTP_USE_TLS else "none"
+).lower()
+# IMAP inbox polling (optional; used to import customer replies)
+IMAP_ENABLED = os.environ.get("SCT_IMAP_ENABLED", "0") == "1"
+IMAP_HOST = os.environ.get("SCT_IMAP_HOST", "")
+IMAP_PORT = int(os.environ.get("SCT_IMAP_PORT", "993"))
+IMAP_USER = os.environ.get("SCT_IMAP_USER", "")
+IMAP_PASSWORD = os.environ.get("SCT_IMAP_PASSWORD", "")
+IMAP_USE_SSL = os.environ.get("SCT_IMAP_USE_SSL", "1") == "1"
+IMAP_MAILBOX = os.environ.get("SCT_IMAP_MAILBOX", "INBOX")
+IMAP_POLL_SECONDS = int(os.environ.get("SCT_IMAP_POLL_SECONDS", "120"))
+EMAIL_REPLY_TO = os.environ.get("SCT_EMAIL_REPLY_TO", "")
 
 # --------------------------------------------------------------------------- #
 # Hnry integration (see docs/hnrry-integration.md)
@@ -107,6 +129,34 @@ DB_COLLATION = os.environ.get("SCT_DB_COLLATION", "utf8mb4_0900_ai_ci")
 # Timing
 # --------------------------------------------------------------------------- #
 LOCAL_TZ_NAME = "Australia/Melbourne"
+
+# Hosts that serve the public website. Everything else (including the
+# internal hostname and local development hosts) serves the internal app.
+# Set SCT_PUBLIC_HOSTS to a comma-separated list in production.
+PUBLIC_HOSTS = [
+    h.strip().lower()
+    for h in os.environ.get(
+        "SCT_PUBLIC_HOSTS", "sunsetcountry.tech,www.sunsetcountry.tech"
+    ).split(",")
+    if h.strip()
+]
+
+
+# --------------------------------------------------------------------------- #
+# Cloudflare Workers AI (AI Branding Studio)
+# --------------------------------------------------------------------------- #
+CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+# Primary image model (FLUX.2 Klein preferred). Fallback model is used when the
+# primary is unavailable and is not charged on fallback when the primary fails
+# with a quota/auth error.
+CLOUDFLARE_AI_MODEL = os.environ.get(
+    "CLOUDFLARE_AI_MODEL", "@cf/black-forest-labs/flux-2-klein-4b"
+).strip()
+CLOUDFLARE_FALLBACK_MODEL = os.environ.get(
+    "CLOUDFLARE_FALLBACK_MODEL", "@cf/black-forest-labs/flux-1-schnell"
+).strip()
+AI_TIMEOUT = int(os.environ.get("SCT_AI_TIMEOUT", "90") or 90)
 
 
 def is_auth_enabled():
