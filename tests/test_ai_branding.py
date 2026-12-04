@@ -220,6 +220,12 @@ class TestDatabaseFlow(unittest.TestCase):
         else:
             uid = row["id"]
         self.user = {"id": uid, "role": "viewer", "name": "AI Test"}
+        # Stub Cloudflare credentials so the flow reaches generation
+        # (the API itself is mocked out per-test via _fake_generate).
+        creds = mock.patch.multiple(config, CLOUDFLARE_ACCOUNT_ID="acct-test",
+                                   CLOUDFLARE_API_TOKEN="token-test")
+        creds.start()
+        self.addCleanup(creds.stop)
         # Reset settings to a known state.
         for k, v in ai_branding.DEFAULT_SETTINGS.items():
             ai_branding.set_setting(self.conn, k, v)
