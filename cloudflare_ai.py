@@ -116,6 +116,30 @@ def _build_multipart(fields, files=None):
     return body, "multipart/form-data; boundary=" + boundary
 
 
+def _sniff_image_mime(data):
+    """Detect the real image format from magic bytes.
+
+    Workers AI does not always tell us the format (Klein returns a raw JPEG
+    base64 with no mime field), and the previous code defaulted to PNG. Sniffing
+    the bytes keeps the saved extension and served Content-Type correct.
+    """
+    if not data:
+        return None
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:2] == b"BM":
+        return "image/bmp"
+    if data[:4] in (b"II*\x00", b"MM\x00*"):
+        return "image/tiff"
+    return None
+
+
 def _parse_image_response(body, content_type):
     """Normalise a Workers AI response into (image_bytes, mime_type)."""
     ctype = (content_type or "").split(";", 1)[0].strip().lower()
@@ -159,7 +183,8 @@ def _parse_image_response(body, content_type):
                 data = _decode_b64_image(nested)
                 return data[0], data[1]
             if isinstance(nested, (bytes, bytearray)):
-                return bytes(nested), "image/png"
+                raw_bytes = bytes(nested)
+                return raw_bytes, _sniff_image_mime(raw_bytes) or "image/png"
     # Last resort: maybe the whole body is base64
     if body and len(body) > 512 and body[:1] not in (b"{", b"["):
         try:
@@ -190,6 +215,9 @@ def _decode_b64_image(value):
         raise AIError("Cloudflare returned an empty image.")
     if mime.startswith("image/") is False:
         mime = "image/png"
+    sniffed = _sniff_image_mime(data)
+    if sniffed:
+        mime = sniffed
     return data, mime
 
 
@@ -295,7 +323,8 @@ def generate(prompt, negative_prompt="", width=1024, height=1024, seed=None,
                 negative_prompt if candidate in NEGATIVE_SUPPORTED else "",
                 width, height, seed, timeout,
             )
-            return {"bytes": data, "mime": mime or "image/png", "model": candidate, "seed": seed}
+            sniffed = _sniff_image_mime(data) or mime
+            return {"bytes": data, "mime": sniffed or "image/png", "model": candidate, "seed": seed}
         except AIError as e:
             errors.append(e)
             # Auth/quota errors apply to the account — don't silently retry
