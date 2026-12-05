@@ -499,5 +499,40 @@ class _FakeFlowTest(unittest.TestCase):
         self.assertEqual(out[1], 400)
 
 
+class TestRouterIntConversion(unittest.TestCase):
+    """<int:name> params must reach handlers as ints, not strings.
+
+    Regression: re_path captured <int:> values as plain strings and the int
+    converter was ignored, so the image download filename ("...-%d...") raised
+    "%d format: a real number is required, not str" -> HTTP 500 on download.
+    """
+
+    def test_int_param_converted_to_int(self):
+        import app as appmod
+        router = appmod.Router()
+
+        @router.route("/ai/images/<int:image_id>/download", ["GET"])
+        def _dl(req, image_id):
+            return {"filename": "sct-ai-%d.jpg" % image_id}
+
+        fn, params = router.match("/ai/images/123/download", "GET")
+        self.assertIs(fn, _dl)
+        self.assertIsInstance(params["image_id"], int)
+        self.assertEqual(params["image_id"], 123)
+        # The exact bug: formatting a string with %d raised TypeError.
+        self.assertEqual("sct-ai-%d.jpg" % params["image_id"], "sct-ai-123.jpg")
+
+    def test_non_int_param_stays_string(self):
+        import app as appmod
+        router = appmod.Router()
+
+        @router.route("/files/<path:name>", ["GET"])
+        def _f(req, name):
+            return {"name": name}
+
+        _, params = router.match("/files/a/b.txt", "GET")
+        self.assertEqual(params["name"], "a/b.txt")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -348,7 +348,19 @@ class Router:
             if method in methods:
                 m = re.match(re_path(route_path), path)
                 if m:
-                    return fn, m.groupdict()
+                    params = m.groupdict()
+                    # re_path captures <int:name> as a plain string and the
+                    # "int" converter type is otherwise ignored, so convert
+                    # the declared integer params here. Without this, routes
+                    # that format/int-arithmetic the id (e.g. the download
+                    # filename) would break on the string value.
+                    for key in re.findall(r"<int:([^>]+)>", route_path):
+                        if key in params:
+                            try:
+                                params[key] = int(params[key])
+                            except (TypeError, ValueError):
+                                pass
+                    return fn, params
         return None, {}
 
 
